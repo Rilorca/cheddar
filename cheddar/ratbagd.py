@@ -1392,6 +1392,8 @@ class RatbagdLed(_RatbagdDBus):
     @GObject.Property
     def color(self):
         """An integer triple of the current LED color."""
+        if self._color is None:
+            self._color = self._fetch_live_dbus_property("Color")
         return self._color
 
     @color.setter

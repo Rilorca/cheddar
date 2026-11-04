@@ -470,7 +470,7 @@ impl RatbagClient {
                         .await?;
 
                         if let Some(mode) = led_obj.get("mode").and_then(|v| v.as_u64()) {
-                            let _: Result<()> = led_proxy
+                            let res: Result<()> = led_proxy
                                 .call(
                                     "Set",
                                     &(
@@ -480,6 +480,9 @@ impl RatbagClient {
                                     ),
                                 )
                                 .await;
+                            if let Err(e) = res {
+                                warn!("Failed to set LED mode to {}: {}", mode, e);
+                            }
                         }
 
                         if let Some(color_arr) = led_obj.get("color").and_then(|v| v.as_array()) {
@@ -492,7 +495,7 @@ impl RatbagClient {
                                 let r = to_u32(&color_arr[0]);
                                 let g = to_u32(&color_arr[1]);
                                 let b = to_u32(&color_arr[2]);
-                                let _: Result<()> = led_proxy
+                                let res: Result<()> = led_proxy
                                     .call(
                                         "Set",
                                         &(
@@ -502,6 +505,9 @@ impl RatbagClient {
                                         ),
                                     )
                                     .await;
+                                if let Err(e) = res {
+                                    warn!("Failed to set LED color to ({}, {}, {}): {}", r, g, b, e);
+                                }
                             }
                         }
 
@@ -509,7 +515,7 @@ impl RatbagClient {
                             .get("effect_duration")
                             .and_then(|v| v.as_u64().or_else(|| v.as_f64().map(|f| f.round() as u64)))
                         {
-                            let _: Result<()> = led_proxy
+                            let res: Result<()> = led_proxy
                                 .call(
                                     "Set",
                                     &(
@@ -519,13 +525,16 @@ impl RatbagClient {
                                     ),
                                 )
                                 .await;
+                            if let Err(e) = res {
+                                warn!("Failed to set LED effect duration to {}: {}", dur, e);
+                            }
                         }
 
                         if let Some(brightness) = led_obj
                             .get("brightness")
                             .and_then(|v| v.as_u64().or_else(|| v.as_f64().map(|f| f.round() as u64)))
                         {
-                            let _: Result<()> = led_proxy
+                            let res: Result<()> = led_proxy
                                 .call(
                                     "Set",
                                     &(
@@ -535,6 +544,9 @@ impl RatbagClient {
                                     ),
                                 )
                                 .await;
+                            if let Err(e) = res {
+                                warn!("Failed to set LED brightness to {}: {}", brightness, e);
+                            }
                         }
                     }
                 }
