@@ -52,7 +52,7 @@ class Application(Adw.Application):
 
     def do_startup(self) -> None:
         """Called once when application first starts."""
-        super().do_startup()
+        Adw.Application.do_startup(self)
         self._build_app_menu()
 
         # Native Rust daemon provides background AutoPilot & system tray.
