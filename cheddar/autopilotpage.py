@@ -594,7 +594,6 @@ class AutoPilotPage(Adw.PreferencesPage):
 
         combo.connect("changed", self._on_rule_combo_changed, exe)
         row.delete_button.connect("clicked", self._on_delete_rule, exe)
-        row.connect("activated", lambda _r, e=exe: self._on_edit_rule(e))
         return row
 
     def _on_rule_combo_changed(self, combo: Gtk.ComboBoxText, exe: str) -> None:

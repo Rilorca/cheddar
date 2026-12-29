@@ -129,7 +129,7 @@ class Window(Adw.ApplicationWindow):
             def _resp(_d, response):
                 if response == "close":
                     self._force_close = True
-                    self.close()
+                    GLib.idle_add(self.close)
 
             dlg.connect("response", _resp)
             dlg.present(self)

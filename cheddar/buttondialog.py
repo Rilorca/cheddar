@@ -317,7 +317,8 @@ class ButtonDialog(Adw.Dialog):
         if row == self.row_keystroke:
             self._create_current_macro()
             self.stack.set_visible_child_name("capture")
-            self.grab_focus()
+            self.label_preview.set_can_focus(True)
+            self.label_preview.grab_focus()
         else:
             self._action_type = row._action_type
             self._mapping = row._value
