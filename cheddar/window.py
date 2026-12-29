@@ -15,44 +15,40 @@ from .ratbagd import (
 
 import gi
 
-gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, GLib, Gtk, Gio  # noqa
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import GLib, Gtk, Gio, Adw  # noqa
 
 
 @Gtk.Template(resource_path="/io/github/rilorca/Cheddar/ui/Window.ui")
-class Window(Gtk.ApplicationWindow):
-    """A Gtk.ApplicationWindow subclass to implement the main application
-    window. This window displays the different perspectives (error, mouse and
-    welcome) that each present their own behavior."""
+class Window(Adw.ApplicationWindow):
+    """Main Libadwaita application window with a single header bar that
+    updates according to the active perspective (error, mouse, welcome)."""
 
     __gtype_name__ = "Window"
 
-    primary_menu: Gtk.Menu = Gtk.Template.Child()  # type: ignore
     stack_perspectives: Gtk.Stack = Gtk.Template.Child()  # type: ignore
-    stack_titlebar: Gtk.Stack = Gtk.Template.Child()  # type: ignore
+    back_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    button_profile: Gtk.MenuButton = Gtk.Template.Child()  # type: ignore
+    button_commit: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    label_profile: Gtk.Label = Gtk.Template.Child()  # type: ignore
+    window_title: Adw.WindowTitle = Gtk.Template.Child()  # type: ignore
+    stack_switcher: Adw.ViewSwitcher = Gtk.Template.Child()  # type: ignore
+    title_stack: Gtk.Stack = Gtk.Template.Child()  # type: ignore
 
     def __init__(self, init_ratbagd_cb: Callable[[], Ratbagd], *args, **kwargs) -> None:
-        """Instantiates a new Window.
-
-        @param ratbag The ratbag instance to connect to, as ratbagd.Ratbag
-        """
-        Gtk.ApplicationWindow.__init__(self, *args, **kwargs)
-        Gtk.Window.set_default_icon_name("io.github.rilorca.Cheddar")
-        self.set_icon_name("io.github.rilorca.Cheddar")
-        try:
-            theme = Gtk.IconTheme.get_default()
-            pb = theme.load_icon("io.github.rilorca.Cheddar", 256, 0)
-            if pb:
-                self.set_icon(pb)
-        except Exception:
-            pass
-
+        super().__init__(*args, **kwargs)
         self._init_ratbagd_cb = init_ratbagd_cb
         self._reconnect_timer_id: int = 0
         self._ratbag: Optional[Ratbagd] = None
         self._ratbag_handlers: List[int] = []
+        self._force_close: bool = False
+        self._cleanup_done: bool = False
 
         self._add_perspective(ErrorPerspective(), None)
+        self.back_button.connect("clicked", self._on_back_clicked)
+        self.connect("close-request", self._on_close_request)
+
         try:
             ratbag = self._init_ratbagd_cb()
         except RatbagdUnavailableError:
@@ -83,12 +79,16 @@ class Window(Gtk.ApplicationWindow):
             ratbag.connect("daemon-disappeared", self._on_daemon_disappeared),
         ]
 
-        # Check if mouse and welcome perspectives are already added
         if self.stack_perspectives.get_child_by_name("mouse_perspective") is None:
-            for perspective in [MousePerspective(), WelcomePerspective()]:
+            mouse_persp = MousePerspective()
+            welcome_persp = WelcomePerspective()
+            for perspective in (mouse_persp, welcome_persp):
                 self._add_perspective(perspective, ratbag)
-            welcome_perspective: WelcomePerspective = self._get_child("welcome_perspective")  # type: ignore
-            welcome_perspective.connect("device-selected", self._on_device_selected)
+            welcome_persp.connect("device-selected", self._on_device_selected)
+            try:
+                mouse_persp.setup_header(self)
+            except AttributeError:
+                pass
 
         if len(ratbag.devices) == 0:
             self._present_error_perspective(
@@ -100,44 +100,71 @@ class Window(Gtk.ApplicationWindow):
         else:
             self._present_welcome_perspective(ratbag.devices)
 
-    def do_delete_event(self, event: Gdk.Event) -> bool:
-        for perspective in self.stack_perspectives.get_children():
-            if not perspective.can_shutdown:
-                dialog = Gtk.MessageDialog(
-                    self,
-                    Gtk.DialogFlags.MODAL,
-                    Gtk.MessageType.QUESTION,
-                    Gtk.ButtonsType.YES_NO,
-                    _("There are unapplied changes. Are you sure you want to close the window?"),
-                )
-                response = dialog.run()
-                dialog.destroy()
+    def _on_back_clicked(self, _button: Gtk.Button) -> None:
+        if self._ratbag is not None and len(self._ratbag.devices) > 1:
+            self._present_welcome_perspective(self._ratbag.devices)
 
-                if response in [Gtk.ResponseType.NO, Gtk.ResponseType.DELETE_EVENT]:
-                    return Gdk.EVENT_STOP
+    def _on_close_request(self, _window: Gtk.Window) -> bool:
+        if self._force_close:
+            self._do_cleanup()
+            return False
 
-        # Destroy window cleanly — Application remains alive in system tray
-        self.destroy()
-        return Gdk.EVENT_STOP
+        dirty = False
+        for perspective in list(self._iter_stack()):
+            if hasattr(perspective, "can_shutdown") and not perspective.can_shutdown:
+                dirty = True
+                break
 
-    def do_destroy(self) -> None:
+        if dirty:
+            dlg = Adw.AlertDialog.new(
+                _("Unapplied changes"),
+                _("There are unapplied changes. Are you sure you want to close the window?"),
+            )
+            dlg.add_response("cancel", _("Cancel"))
+            dlg.add_response("close", _("Close anyway"))
+            dlg.set_response_appearance("close", Adw.ResponseAppearance.DESTRUCTIVE)
+            dlg.set_default_response("cancel")
+            dlg.set_close_response("cancel")
+
+            def _resp(_d, response):
+                if response == "close":
+                    self._force_close = True
+                    self.close()
+
+            dlg.connect("response", _resp)
+            dlg.present(self)
+            return True
+
+        self._do_cleanup()
+        return False
+
+    def _iter_stack(self):
+        child = self.stack_perspectives.get_first_child()
+        while child is not None:
+            nxt = child.get_next_sibling()
+            yield child
+            child = nxt
+
+    def _do_cleanup(self) -> None:
+        if self._cleanup_done:
+            return
+        self._cleanup_done = True
         if self._reconnect_timer_id:
             GLib.source_remove(self._reconnect_timer_id)
             self._reconnect_timer_id = 0
 
-        # Disconnect ratbagd listeners to prevent stale callbacks
         self._disconnect_ratbag()
 
         if self.props.application is not None and hasattr(self.props.application, "_window"):
             if self.props.application._window is self:
                 self.props.application._window = None
-        stack = self.stack_perspectives
-        if stack is not None:
-            for perspective in stack.get_children():
-                shutdown = getattr(perspective, "shutdown", None)
-                if shutdown is not None:
+        for perspective in list(self._iter_stack()):
+            shutdown = getattr(perspective, "shutdown", None)
+            if shutdown is not None:
+                try:
                     shutdown()
-        Gtk.ApplicationWindow.do_destroy(self)
+                except Exception:
+                    pass
 
     def _disconnect_ratbag(self) -> None:
         if hasattr(self, "_ratbag") and self._ratbag is not None:
@@ -175,81 +202,65 @@ class Window(Gtk.ApplicationWindow):
 
     def _on_device_added(self, ratbag: Ratbagd, device: RatbagdDevice) -> None:
         if len(ratbag.devices) == 1:
-            # We went from 0 devices to 1 device; immediately configure it.
-            self._present_mouse_perspective(device)
+            self._present_mouse_perspective(ratbag.devices[0])
         elif self.stack_perspectives.get_visible_child_name() == "welcome_perspective":
-            # We're in the welcome perspective; just add it to the list.
             welcome_perspective: WelcomePerspective = self._get_child(
                 "welcome_perspective"
             )  # type: ignore
             welcome_perspective.add_device(device)
-        else:
-            # We're configuring another device; just notify the user.
-            # TODO: show in-app notification?
-            print("Device connected")
+        elif len(ratbag.devices) > 1 and len(ratbag.devices) > 0:
+            # More than one device connected: notify via back button availability
+            self.back_button.set_visible(True)
 
     def _on_device_removed(self, ratbag: Ratbagd, device: RatbagdDevice) -> None:
         mouse_perspective: MousePerspective = self._get_child("mouse_perspective")  # type: ignore
 
         if device is mouse_perspective.device:
-            # The current device disconnected, which can only happen from the
-            # mouse perspective as we'd otherwise be in the welcome screen with
-            # more than one device remaining. Hence, we display the error
-            # perspective.
             self._present_error_perspective(
                 _("Your device disconnected!"),
                 _("Please make sure your device is plugged in"),
             )
         elif self.stack_perspectives.get_visible_child_name() == "welcome_perspective":
-            # We're in the welcome screen; just remove it from the list. If
-            # there is nothing left, display the error perspective.
-            welcome_perspective: WelcomePerspective = self._get_child("welcome_perspective")  # type: ignore
+            welcome_perspective: WelcomePerspective = self._get_child(
+                "welcome_perspective"
+            )  # type: ignore
             welcome_perspective.remove_device(device)
             if len(ratbag.devices) == 0:
                 self._present_error_perspective(
                     _("Cannot find any devices"),
                     _("Please make sure your device is supported and plugged in"),
                 )
-        else:
-            # We're configuring another device; just notify the user.
-            # TODO: show in-app notification?
-            print("Device disconnected")
 
     def _add_perspective(self, perspective, ratbag: Optional[Ratbagd]) -> None:
         self.stack_perspectives.add_named(perspective, perspective.name)
-        self.stack_titlebar.add_named(perspective.titlebar, perspective.name)
-        if perspective.can_go_back:
-            if ratbag is None:
-                raise ValueError(
-                    "`ratbag` must be provided if the perspective can go back"
-                )
-            self._perspective_add_back_button(perspective, ratbag)
-        self._perspective_add_primary_menu(perspective)
+        if perspective.can_go_back and ratbag is None:
+            raise ValueError("`ratbag` must be provided if the perspective can go back")
 
     def _present_welcome_perspective(self, devices: List[RatbagdDevice]) -> None:
-        # Present the welcome perspective for the user to select one of their
-        # devices.
         welcome_perspective: WelcomePerspective = self._get_child("welcome_perspective")  # type: ignore
         welcome_perspective.set_devices(devices)
 
-        self.stack_titlebar.set_visible_child_name(welcome_perspective.name)
         self.stack_perspectives.set_visible_child_name(welcome_perspective.name)
+        self.title_stack.set_visible_child(self.window_title)
+        self.window_title.set_title("Cheddar")
+        self.button_profile.set_visible(False)
+        self.button_commit.set_visible(False)
+        self.back_button.set_visible(False)
 
     def _present_mouse_perspective(self, device: RatbagdDevice) -> None:
-        # Present the mouse configuration perspective for the given device.
         try:
             mouse_perspective: MousePerspective = self._get_child("mouse_perspective")  # type: ignore
             mouse_perspective.set_device(device)
 
-            self.stack_titlebar.set_visible_child_name(mouse_perspective.name)
             self.stack_perspectives.set_visible_child_name(mouse_perspective.name)
+            self.title_stack.set_visible_child(self.stack_switcher)
+            self.button_profile.set_visible(True)
+            has_back = self._ratbag is not None and len(self._ratbag.devices) > 1
+            self.back_button.set_visible(has_back)
+            mouse_perspective._update_header_controls_visibility()
         except ValueError as e:
             self._present_error_perspective(_("Cannot display device SVG"), str(e))
         except GLib.Error as e:
-            # Happens with the GetSvgFd() call when running against older
-            # python. This can be removed when we've had the newer call out
-            # for a while. The full error is printed to stderr by
-            # ratbagd.py.
             if e.code == Gio.DBusError.UNKNOWN_METHOD:
                 self._present_error_perspective(
                     _("Newer version of ratbagd required"),
@@ -261,13 +272,16 @@ class Window(Gtk.ApplicationWindow):
                 )
 
     def _present_error_perspective(self, message: str, detail: str) -> None:
-        # Present the error perspective informing the user of any errors.
         error_perspective: ErrorPerspective = self._get_child("error_perspective")  # type: ignore
         error_perspective.set_message(message)
         error_perspective.set_detail(detail)
 
-        self.stack_titlebar.set_visible_child_name(error_perspective.name)
         self.stack_perspectives.set_visible_child_name(error_perspective.name)
+        self.title_stack.set_visible_child(self.window_title)
+        self.window_title.set_title("Cheddar")
+        self.button_profile.set_visible(False)
+        self.button_commit.set_visible(False)
+        self.back_button.set_visible(False)
 
     def _on_device_selected(self, perspective, device: RatbagdDevice) -> None:
         self._present_mouse_perspective(device)
@@ -277,36 +291,3 @@ class Window(Gtk.ApplicationWindow):
         if child is None:
             raise ValueError(f"Child `{name}` was not found")
         return child
-
-    def _perspective_add_back_button(self, perspective, ratbag: Ratbagd) -> None:
-        button_back = Gtk.Button.new_from_icon_name(
-            "go-previous-symbolic", Gtk.IconSize.BUTTON
-        )
-        button_back.set_visible(len(ratbag.devices) > 1)
-        button_back.connect(
-            "clicked",
-            lambda _, ratbag: self._present_welcome_perspective(ratbag.devices),
-            ratbag,
-        )
-        ratbag.connect(
-            "notify::devices",
-            lambda ratbag, _: button_back.set_visible(len(ratbag.devices) > 1),
-        )
-        perspective.titlebar.add(button_back)
-        # Place the button first in the titlebar.
-        perspective.titlebar.child_set_property(button_back, "position", 0)
-
-    def _perspective_add_primary_menu(self, perspective) -> None:
-        menu_icon = Gtk.Image.new_from_icon_name(
-            "view-more-symbolic", Gtk.IconSize.BUTTON
-        )
-        menu_icon.set_visible(True)
-        button_primary_menu = Gtk.MenuButton.new()
-        button_primary_menu.add(menu_icon)
-        button_primary_menu.set_visible(True)
-        button_primary_menu.get_style_context().add_class("flat")
-        button_primary_menu.get_style_context().add_class("icon-button")
-        button_primary_menu.set_menu_model(self.primary_menu)
-        perspective.titlebar.pack_end(button_primary_menu)
-        # Place the button last in the titlebar.
-        perspective.titlebar.child_set_property(button_primary_menu, "position", 0)

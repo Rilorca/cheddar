@@ -68,11 +68,13 @@ On Windows, Logitech G HUB automatically detects when you launch a game and reco
 
 ## Architecture
 
+UI windows and pages are GtkBuilder XML files authored in [Cambalache](https://flathub.org/apps/ar.xjuan.Cambalache) (`data/cheddar.cmb`).
+
 Cheddar uses a modern hybrid architecture:
 
 | Component | Technology | Role |
 | :--- | :--- | :--- |
-| **Cheddar GUI** | Python 3 + GTK 3 + Libadwaita | Visual configuration, profile editor, button remapping, LED controls, rule management. |
+| **Cheddar GUI** | Python 3 + GTK 4 + Libadwaita | Visual configuration, profile editor, button remapping, LED controls, rule management. |
 | **AutoPilot Daemon** | Rust + Tokio + zbus + ksni | Lightweight background service (`cheddar-autopilot`). Monitors processes, listens to D-Bus `ratbagd` signals, manages the system tray, and triggers desktop notifications. |
 
 When the Rust daemon is running, the GUI detects it automatically and operates in zero-conflict coordination mode.
@@ -114,7 +116,7 @@ Building natively compiles both the Python graphical app and the native Rust Aut
 
 ```sh
 # 1. Install dependencies
-sudo pacman -S --needed meson ninja rust cargo libratbag gtk3 python-gobject \
+sudo pacman -S --needed meson ninja rust cargo libratbag gtk4 libadwaita python-gobject \
                         python-lxml python-evdev python-cairo xorg-xprop
 
 # 2. Enable mouse daemon
@@ -127,7 +129,7 @@ sudo systemctl enable --now ratbagd
 
 ```sh
 # 1. Install dependencies
-sudo dnf install meson ninja-build rust cargo libratbag-ratbagd gtk3 python3-gobject \
+sudo dnf install meson ninja-build rust cargo libratbag-ratbagd gtk4 libadwaita python3-gobject \
                  python3-lxml python3-evdev python3-cairo xprop
 
 # 2. Enable mouse daemon

@@ -8,14 +8,19 @@ from unittest.mock import MagicMock, patch
 import gi
 
 gi.require_version("Gio", "2.0")
-gi.require_version("Gtk", "3.0")
-from gi.repository import Gio, GLib, GObject, Gtk  # noqa
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Gio, GLib, GObject, Gtk, Adw  # noqa
+
+Adw.init()
 
 # Add project root to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 # Register GResource bundle if available
 gresource_paths = [
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "builddir-gtk4", "data", "cheddar.gresource")),
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "builddir", "data", "cheddar.gresource")),
     os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "builddir-local", "data", "cheddar.gresource")),
     "/usr/share/cheddar/cheddar.gresource",
     "/usr/local/share/cheddar/cheddar.gresource",
@@ -277,8 +282,6 @@ class TestFaugusIntegration(unittest.TestCase):
         win._ratbag = None
         win._ratbag_handlers = []
         win.stack_perspectives = MagicMock()
-        win.stack_titlebar = MagicMock()
-        win.primary_menu = MagicMock()
         win.props = MagicMock()
         win.props.application = None
 

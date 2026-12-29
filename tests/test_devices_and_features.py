@@ -17,8 +17,25 @@ from unittest.mock import MagicMock, patch
 import gi
 
 gi.require_version("Gio", "2.0")
-gi.require_version("Gtk", "3.0")
-from gi.repository import Gio, GLib, GObject, Gtk  # noqa
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Gio, GLib, GObject, Gtk, Adw  # noqa
+
+Adw.init()
+
+# Register the freshly built UI gresource before importing any template classes.
+for _gres_path in [
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "builddir-gtk4", "data", "cheddar.gresource")),
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "builddir", "data", "cheddar.gresource")),
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "build", "data", "cheddar.gresource")),
+]:
+    if os.path.exists(_gres_path):
+        try:
+            _r = Gio.resource_load(_gres_path)
+            Gio.Resource._register(_r)
+            break
+        except Exception:
+            pass
 
 # Add project root to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -686,7 +703,7 @@ class TestSimulatedLogitechG502Hero(unittest.TestCase):
         import configparser
 
         config = configparser.ConfigParser()
-        config.read("data/svgs/svg-lookup.ini")
+        config.read(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "svgs", "svg-lookup.ini"))
 
         variants = [
             ("usb:046d:c08b:0", "logitech-g502.svg"),            # G502 Hero Wired
@@ -1135,11 +1152,9 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
                 page = AutoPilotPage(dev)
 
                 # Find the target combo in the repo.exe row
-                row = page._rules_box.get_children()[0]
-                box = row.get_child()
-                combos = [w for w in box.get_children() if isinstance(w, Gtk.ComboBoxText)]
-                self.assertEqual(len(combos), 1)
-                combo = combos[0]
+                row = page._rule_rows[0]
+                combo = row.profile_combo
+                self.assertIsInstance(combo, Gtk.ComboBoxText)
 
                 # Initially, only Profile 0 exists
                 initial_targets = [r[1] for r in combo.get_model()]
@@ -1151,18 +1166,16 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
                 page.refresh_rules()
 
                 # Verify the existing game rule row now contains the new profile in its dropdown immediately
-                row2 = page._rules_box.get_children()[0]
-                box2 = row2.get_child()
-                combo2 = [w for w in box2.get_children() if isinstance(w, Gtk.ComboBoxText)][0]
+                row2 = page._rule_rows[0]
+                combo2 = row2.profile_combo
                 updated_targets = [r[1] for r in combo2.get_model()]
                 self.assertIn("sw:RepoProfile", updated_targets)
                 self.assertIn("0", updated_targets)
 
                 # Also verify save_active_as_user_profile automatically refreshes the dropdown
                 page.save_active_as_user_profile("Overwatch2")
-                row3 = page._rules_box.get_children()[0]
-                box3 = row3.get_child()
-                combo3 = [w for w in box3.get_children() if isinstance(w, Gtk.ComboBoxText)][0]
+                row3 = page._rule_rows[0]
+                combo3 = row3.profile_combo
                 targets3 = [r[1] for r in combo3.get_model()]
                 self.assertIn("sw:Overwatch2", targets3)
 
@@ -1212,9 +1225,8 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
                 autopilot_config.save({"enabled": True, "rules": {"repo.exe": 0}})
                 page = AutoPilotPage(dev)
 
-                row = page._rules_box.get_children()[0]
-                box = row.get_child()
-                combo = [w for w in box.get_children() if isinstance(w, Gtk.ComboBoxText)][0]
+                row = page._rule_rows[0]
+                combo = row.profile_combo
                 self.assertEqual(combo.get_active_id(), "0")
 
                 # In GTK, returning True consumes the scroll event on the ComboBox
@@ -1244,9 +1256,8 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
                 autopilot_config.save({"enabled": True, "rules": {"game.exe": "sw:NonExistent"}})
                 page = AutoPilotPage(dev)
 
-                row = page._rules_box.get_children()[0]
-                box = row.get_child()
-                combo = [w for w in box.get_children() if isinstance(w, Gtk.ComboBoxText)][0]
+                row = page._rule_rows[0]
+                combo = row.profile_combo
 
                 # The combo should have preserved the missing target ID
                 self.assertEqual(combo.get_active_id(), "sw:NonExistent")
@@ -1359,10 +1370,13 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
             return
         except GLib.Error:
             pass
-        gresource_path = os.path.abspath(
-            os.path.join(os.path.dirname(__file__), "..", "build", "data", "cheddar.gresource")
-        )
-        if not os.path.exists(gresource_path):
+        candidates = [
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "builddir-gtk4", "data", "cheddar.gresource")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "build", "data", "cheddar.gresource")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "builddir", "data", "cheddar.gresource")),
+        ]
+        gresource_path = next((c for c in candidates if os.path.exists(c)), None)
+        if gresource_path is None:
             self.skipTest("cheddar.gresource not compiled yet")
         res = Gio.Resource.load(gresource_path)
         Gio.resources_register(res)
@@ -1415,12 +1429,9 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
                 page.load_user_profile("Farfar")
                 self.assertEqual(page.current_user_profile, "Farfar")
 
-                # Simulate save_current_setup_dialog creating "DeadLock" while on "Farfar"
-                with patch("gi.repository.Gtk.Dialog.run", return_value=Gtk.ResponseType.OK), \
-                     patch("gi.repository.Gtk.Entry.get_text", return_value="DeadLock"):
-                    saved = page.save_current_setup_dialog(None)
-
-                self.assertEqual(saved, "DeadLock")
+                # Simulate save_current_setup_dialog confirming "DeadLock" while on "Farfar"
+                with patch("cheddar.autopilotpage.ask_text", side_effect=lambda parent, title, prompt, initial, cb: cb("DeadLock")):
+                    page.save_current_setup_dialog(None)
                 # Crucial: the newly created profile must now be the active user profile!
                 self.assertEqual(page.current_user_profile, "DeadLock")
 
@@ -1540,7 +1551,7 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
 
                     rows = {
                         r.sw_name: r
-                        for r in mp.listbox_profiles.get_children()
+                        for r in list(__import__('cheddar.util.gobject', fromlist=['iter_children']).iter_children(mp.listbox_profiles))
                         if isinstance(r, UserProfileRow)
                     }
                     # Activate Overwatch, edit button 0 -> 7, hit Apply
@@ -1606,7 +1617,7 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
                     mp.set_device(dev)
                     rows = {
                         r.sw_name: r
-                        for r in mp.listbox_profiles.get_children()
+                        for r in list(__import__('cheddar.util.gobject', fromlist=['iter_children']).iter_children(mp.listbox_profiles))
                         if isinstance(r, UserProfileRow)
                     }
                     mp._on_profile_row_activated(mp.listbox_profiles, rows["Overwatch"])
@@ -1631,7 +1642,11 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
         prof = self._make_profile(0, active_res=0, is_active=True)
         dialog = ButtonDialog(prof.buttons[2], prof.buttons, RatbagDeviceType.MOUSE)
         try:
-            children = dialog.listbox.get_children()
+            children = []
+            c = dialog.listbox.get_first_child()
+            while c is not None:
+                children.append(c)
+                c = c.get_next_sibling()
             self.assertGreater(len(children), 1)
             self.assertIs(children[0], dialog.row_keystroke)
             dialog.listbox.invalidate_headers()
@@ -1640,7 +1655,7 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
             self.assertIsNone(children[0].get_header())
             self.assertIsNotNone(children[1].get_header())
         finally:
-            dialog.destroy()
+            dialog.close()
 
 
 if __name__ == "__main__":

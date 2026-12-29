@@ -1,0 +1,51 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Created with Cambalache 1.2.0 -->
+<interface domain="cheddar">
+  <!-- interface-name AutoPilotPage.ui -->
+  <requires lib="gtk" version="4.0"/>
+  <requires lib="libadwaita" version="1.8"/>
+  <template class="AutoPilotPage" parent="AdwPreferencesPage">
+    <child>
+      <object class="AdwPreferencesGroup" id="status_group">
+        <child>
+          <object class="AdwSwitchRow" id="enabled_row">
+            <property name="active">false</property>
+            <property name="subtitle" translatable="yes">Automation disabled</property>
+            <property name="title" translatable="yes">Automatic profile switching</property>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="AdwPreferencesGroup" id="games_group">
+        <property name="description" translatable="yes">When a game starts, its profile is loaded onto the mouse automatically.</property>
+        <property name="title" translatable="yes">Your games</property>
+        <child>
+          <object class="AdwButtonRow" id="add_game_row">
+            <property name="start-icon-name">list-add-symbolic</property>
+            <property name="title" translatable="yes">Add game</property>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="AdwPreferencesGroup" id="system_group">
+        <property name="title" translatable="yes">System settings</property>
+        <child>
+          <object class="AdwSwitchRow" id="startup_row">
+            <property name="active">false</property>
+            <property name="subtitle" translatable="yes">Start Cheddar in the background tray when you log in</property>
+            <property name="title" translatable="yes">Launch on system startup</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwSwitchRow" id="notifications_row">
+            <property name="active">true</property>
+            <property name="subtitle" translatable="yes">Show a system notification when switching profiles</property>
+            <property name="title" translatable="yes">Switch notifications</property>
+          </object>
+        </child>
+      </object>
+    </child>
+  </template>
+</interface>

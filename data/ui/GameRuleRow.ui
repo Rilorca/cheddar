@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Created with Cambalache 1.2.0 -->
+<interface domain="cheddar">
+  <!-- interface-name GameRuleRow.ui -->
+  <requires lib="gtk" version="4.0"/>
+  <requires lib="libadwaita" version="1.8"/>
+  <template class="GameRuleRow" parent="AdwActionRow">
+    <property name="activatable">true</property>
+    <property name="subtitle">Steam</property>
+    <property name="title">Game</property>
+    <child type="prefix">
+      <object class="GtkImage" id="icon">
+        <property name="pixel-size">32</property>
+      </object>
+    </child>
+    <child type="suffix">
+      <object class="GtkComboBoxText" id="profile_combo">
+        <property name="valign">center</property>
+      </object>
+    </child>
+    <child type="suffix">
+      <object class="GtkButton" id="delete_button">
+        <property name="icon-name">user-trash-symbolic</property>
+        <property name="margin-start">6</property>
+        <property name="tooltip-text" translatable="yes">Delete this rule</property>
+        <property name="valign">center</property>
+        <style>
+          <class name="flat"/>
+        </style>
+      </object>
+    </child>
+  </template>
+</interface>

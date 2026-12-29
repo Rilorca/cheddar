@@ -11,31 +11,28 @@ from .util.gobject import connect_signal_with_weak_ref
 
 import gi
 
-gi.require_version("Gtk", "3.0")
+gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GObject  # noqa
 
 
+@Gtk.Template(resource_path="/io/github/rilorca/Cheddar/ui/LedsPage.ui")
 class LedsPage(Gtk.Box):
-    """The third stack page, exposing the LED configuration."""
+    """The LED configuration stack page."""
 
     __gtype_name__ = "LedsPage"
+
+    mousemap_box: Gtk.Box = Gtk.Template.Child()  # type: ignore
+    btn_reset_leds: Gtk.Button = Gtk.Template.Child()  # type: ignore
 
     def __init__(
         self, ratbagd_device: RatbagdDevice, profile: RatbagdProfile, *args, **kwargs
     ) -> None:
-        """Instantiates a new LedsPage.
-
-        @param ratbag_device The ratbag device to configure, as
-                             ratbagd.RatbagdDevice
-        """
-        Gtk.Box.__init__(self, *args, **kwargs)
+        super().__init__(*args, **kwargs)
         self._device = ratbagd_device
-
         self._profile = profile
 
-        self.set_orientation(Gtk.Orientation.VERTICAL)
         self._mousemap = MouseMap("#Leds", self._device, spacing=20, border_width=20)
-        self.pack_start(self._mousemap, True, True, 0)
+        self.mousemap_box.append(self._mousemap)
         self._sizegroup = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
 
         for led in profile.leds:
@@ -50,25 +47,7 @@ class LedsPage(Gtk.Box):
             self._mousemap.add(button, f"#led{led.index}")
             self._sizegroup.add_widget(button)
 
-        bottom_bar = Gtk.Box(
-            orientation=Gtk.Orientation.HORIZONTAL, margin_top=6, margin_bottom=8
-        )
-        bottom_bar.set_halign(Gtk.Align.CENTER)
-        reset_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        reset_icon = Gtk.Image.new_from_icon_name("edit-undo-symbolic", Gtk.IconSize.BUTTON)
-        reset_lbl = Gtk.Label(label=_("Reset to defaults"))
-        reset_box.pack_start(reset_icon, False, False, 0)
-        reset_box.pack_start(reset_lbl, False, False, 0)
-        reset_btn = Gtk.Button()
-        reset_btn.add(reset_box)
-        reset_btn.get_style_context().add_class("flat")
-        reset_btn.get_style_context().add_class("reset-action")
-        reset_btn.set_tooltip_text(_("Reset LEDs to default mode"))
-        reset_btn.connect("clicked", self._on_reset_clicked)
-        bottom_bar.pack_start(reset_btn, False, False, 0)
-        self.pack_end(bottom_bar, False, False, 0)
-
-        self.show_all()
+        self.btn_reset_leds.connect("clicked", self._on_reset_clicked)
 
     def _on_reset_clicked(self, _btn: Gtk.Button) -> None:
         for led in self._profile.leds:
@@ -86,20 +65,19 @@ class LedsPage(Gtk.Box):
         button.set_label(mode)
 
     def _on_button_clicked(self, button: OptionButton, led: RatbagdLed) -> None:
-        # Presents the LedDialog to configure the LED corresponding to the
-        # clicked button.
-        dialog = LedDialog(led, transient_for=self.get_toplevel())
+        dialog = LedDialog(
+            led,
+            transient_for=self.get_root() if isinstance(self.get_root(), Gtk.Window) else None,
+        )
         dialog.connect("response", self._on_dialog_response, led)
         dialog.present()
 
     def _on_dialog_response(
-        self, dialog: LedDialog, response: Gtk.ResponseType, led: RatbagdLed
+        self, dialog: LedDialog, response: int, led: RatbagdLed
     ) -> None:
-        # The user either pressed cancel or apply. If it's apply, apply the
-        # changes before closing the dialog, otherwise just close the dialog.
         if response == Gtk.ResponseType.APPLY:
             led.mode = dialog.mode
             led.color = dialog.color
             led.brightness = dialog.brightness
             led.effect_duration = dialog.effect_duration
-        dialog.destroy()
+        dialog.close()

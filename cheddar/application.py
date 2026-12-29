@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import logging
+from gettext import gettext as _
 from typing import Optional
 
 from . import autopilot_config as cfg
@@ -8,28 +9,26 @@ from . import autopilot_profiles as ap
 from .autopilot_service import is_daemon_service_active, ensure_daemon_service_running
 from .autopilot_watcher import AutoPilotWatcher, RuleTarget
 from .ratbagd import Ratbagd
-from .tray import TrayIcon
 from .window import Window
 
-import os
 import gi
 
-gi.require_version("Gdk", "3.0")
+gi.require_version("Gdk", "4.0")
 gi.require_version("Gio", "2.0")
-gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, Gio, GLib, Gtk  # noqa
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Gio, GLib, Gtk, Adw  # noqa
 
 logger = logging.getLogger("cheddar.application")
 
 
-class Application(Gtk.Application):
-    """A Gtk.Application subclass handling lifecycle, background AutoPilot
-    watcher, system tray icon, and window management."""
+class Application(Adw.Application):
+    """A Libadwaita application handling lifecycle, background AutoPilot
+    watcher, and window management. System tray is provided by the native
+    Rust daemon."""
 
     def __init__(self, ratbagd_api_version: int) -> None:
-        """Instantiates a new Application."""
-        Gtk.Application.__init__(
-            self,
+        super().__init__(
             application_id="io.github.rilorca.Cheddar",
             flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE,
         )
@@ -45,66 +44,22 @@ class Application(Gtk.Application):
         )
         self._required_ratbagd_version = ratbagd_api_version
         self._window: Optional[Window] = None
-        self._tray: Optional[TrayIcon] = None
         self._ratbagd: Optional[Ratbagd] = None
         self._watcher: Optional[AutoPilotWatcher] = None
         self._config = cfg.load()
         self._held: bool = False
         self._daemon_active: bool = False
 
-    def _load_stylesheet(self) -> None:
-        """Load Libadwaita styling for the entire application."""
-        settings = Gtk.Settings.get_default()
-        if settings is not None:
-            settings.set_property("gtk-application-prefer-dark-theme", True)
-
-        provider = Gtk.CssProvider()
-        loaded = False
-        css_path = os.path.join(
-            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-            "data",
-            "adwaita.css",
-        )
-        if os.path.exists(css_path):
-            try:
-                provider.load_from_path(css_path)
-                loaded = True
-            except Exception:
-                pass
-
-        if not loaded:
-            try:
-                provider.load_from_resource("/io/github/rilorca/Cheddar/adwaita.css")
-                loaded = True
-            except Exception:
-                pass
-
-        screen = Gdk.Screen.get_default()
-        if screen is not None:
-            Gtk.StyleContext.add_provider_for_screen(
-                screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_USER
-            )
-
     def do_startup(self) -> None:
         """Called once when application first starts."""
-        Gtk.Application.do_startup(self)
-        self._load_stylesheet()
+        super().do_startup()
         self._build_app_menu()
 
-        # Always ensure the native Rust daemon is running for background AutoPilot & Tray
+        # Native Rust daemon provides background AutoPilot & system tray.
         ensure_daemon_service_running()
         self._daemon_active = is_daemon_service_active()
-        if self._daemon_active:
-            logger.info("Native Rust AutoPilot daemon is active; running GUI in client mode")
-        else:
+        if not self._daemon_active:
             logger.warning("Could not activate cheddar-autopilot.service; running GUI without daemon")
-            self._tray = TrayIcon(
-                on_activate_window=self._show_window,
-                on_toggle_autopilot=self._toggle_autopilot,
-                on_quit=self._full_quit,
-                is_autopilot_enabled=self._is_autopilot_enabled,
-                get_status_text=self._get_status_text,
-            )
             self._sync_watcher()
 
     def init_ratbagd(self) -> Ratbagd:
@@ -204,9 +159,6 @@ class Application(Gtk.Application):
     def _is_autopilot_enabled(self) -> bool:
         return bool(self._config.get("enabled", False))
 
-    def _get_status_text(self) -> str:
-        return "AutoPilot: Active" if self._is_autopilot_enabled() else "AutoPilot: Inactive"
-
     def _toggle_autopilot(self) -> None:
         new_state = not self._is_autopilot_enabled()
         self._config["enabled"] = new_state
@@ -218,20 +170,13 @@ class Application(Gtk.Application):
             try:
                 mouse_perspective = self._window._get_child("mouse_perspective")
                 if hasattr(mouse_perspective, "autopilot_page") and mouse_perspective.autopilot_page:
-                    page = mouse_perspective.autopilot_page
-                    if hasattr(page, "_toggle"):
-                        page._toggle.set_active(new_state)
+                    mouse_perspective.autopilot_page._toggle.set_active(new_state)
             except Exception:
                 pass
-
-        if self._tray is not None:
-            self._tray.update_menu()
 
     def notify_config_changed(self) -> None:
         """Called by GUI when rules or default profile are modified."""
         self._sync_watcher()
-        if self._tray is not None:
-            self._tray.update_menu()
 
     # ── Menu & Quit Actions ───────────────────────────────────────────────────
 
@@ -243,14 +188,16 @@ class Application(Gtk.Application):
             self.add_action(action)
 
     def _about(self, action: Gio.SimpleAction, param: None) -> None:
-        builder = Gtk.Builder().new_from_resource(
-            "/io/github/rilorca/Cheddar/AboutDialog.ui"
+        about = Adw.AboutDialog(
+            application_name="Cheddar",
+            application_icon="io.github.rilorca.Cheddar",
+            version="0.8",
+            website="https://github.com/Rilorca/cheddar",
+            issue_url="https://github.com/Rilorca/cheddar/issues",
+            license_type=Gtk.License.GPL_2_0,
+            translator_credits=_("translator-credits"),
         )
-        about: Optional[Gtk.AboutDialog] = builder.get_object("about_dialog")  # type: ignore
-        assert about is not None
-        about.set_transient_for(self.get_active_window())
-        about.connect("response", lambda about, param: about.destroy())
-        about.show()
+        about.present(self._window)
 
     def _quit(self, action: Gio.SimpleAction, param: None) -> None:
         self._full_quit()
@@ -261,13 +208,8 @@ class Application(Gtk.Application):
             self._watcher.request_stop()
             self._watcher = None
 
-        if self._tray is not None:
-            self._tray.set_visible(False)
-            self._tray = None
-
-        windows = list(self.get_windows())
-        for window in windows:
-            window.destroy()
+        for window in list(self.get_windows()):
+            window.close()
 
         if self._held:
             self.release()

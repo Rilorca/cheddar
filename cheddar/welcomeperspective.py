@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from typing import List, Optional
+from typing import List
 
 from .devicerow import DeviceRow
 from .ratbagd import RatbagdDevice
+from .util.gobject import clear_listbox
 
 import gi
 
-gi.require_version("Gtk", "3.0")
+gi.require_version("Gtk", "4.0")
 from gi.repository import GObject, Gtk  # noqa
 
 
@@ -27,62 +28,41 @@ class WelcomePerspective(Gtk.Box):
     }
 
     listbox: Gtk.ListBox = Gtk.Template.Child()  # type: ignore
-    _titlebar: Gtk.HeaderBar = Gtk.Template.Child()  # type: ignore
 
     def __init__(self, *args, **kwargs) -> None:
-        """Instantiates a new WelcomePerspective."""
-        Gtk.Box.__init__(self, *args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.listbox.set_sort_func(self._listbox_sort_func)
-        self.listbox.set_header_func(self._listbox_header_func)
+        self.listbox.set_activate_on_single_click(True)
+        self.listbox.connect("row-activated", self._on_device_row_activated)
 
     def set_devices(self, devices: List[RatbagdDevice]) -> None:
-        """Sets the devices to present to the user.
-
-        @param devices The devices to present, as [ratbagd.RatbagdDevice]
-        """
-        self.listbox.foreach(Gtk.Widget.destroy)
+        clear_listbox(self.listbox)
         for device in devices:
             self.add_device(device)
 
     def add_device(self, device: RatbagdDevice) -> None:
-        """Add a device to the list.
-
-        @param device The device to add, as ratbagd.RatbagdDevice
-        """
-        self.listbox.add(DeviceRow(device))
+        self.listbox.append(DeviceRow(device))
 
     def remove_device(self, device: RatbagdDevice) -> None:
-        """Remove a device from the list.
-
-        @param device The device to remove, as ratbagd.RatbagdDevice
-        """
-        for child in self.listbox.get_children():
-            if child._device is device:
-                child.destroy()
-                break
+        child = self.listbox.get_first_child()
+        while child is not None:
+            nxt = child.get_next_sibling()
+            if getattr(child, "_device", None) is device:
+                self.listbox.remove(child)
+            child = nxt
 
     @GObject.Property
     def name(self) -> str:
-        """The name of this perspective."""
         return "welcome_perspective"
 
     @GObject.Property
-    def titlebar(self) -> Gtk.Widget:
-        """The titlebar to this perspective."""
-        return self._titlebar
-
-    @GObject.Property
     def can_go_back(self) -> bool:
-        """Whether this perspective wants a back button to be displayed in case
-        there is more than one connected device."""
         return False
 
     @GObject.Property
     def can_shutdown(self) -> bool:
-        """Whether this perspective can safely shutdown."""
         return True
 
-    @Gtk.Template.Callback("_on_device_row_activated")
     def _on_device_row_activated(self, listbox: Gtk.ListBox, row: DeviceRow) -> None:
         self.emit("device-selected", row.device)
 
@@ -94,10 +74,3 @@ class WelcomePerspective(Gtk.Box):
         if name1 == name2:
             return 0
         return 1
-
-    def _listbox_header_func(
-        self, row: Gtk.ListBoxRow, before: Optional[Gtk.ListBoxRow]
-    ) -> None:
-        if before is not None:
-            separator = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
-            row.set_header(separator)

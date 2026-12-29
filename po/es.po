@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: piper\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2020-03-14 15:13-0500\n"
+"POT-Creation-Date: 2026-12-29 02:19-0300\n"
 "PO-Revision-Date: 2020-03-14 15:37-0500\n"
 "Last-Translator: Amaro Martínez <xoas@airmail.cc>\n"
 "Language-Team: Español; Castellano <>\n"
@@ -18,564 +18,861 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: Gtranslator 2.91.7\n"
 
-#: data/org.freedesktop.Piper.desktop.in:3
-#: data/org.freedesktop.Piper.appdata.xml.in.in:7
-msgid "Piper"
-msgstr "Piper"
+#: cheddar/advancedpage.py:58 cheddar/advancedpage.py:65
+#: cheddar/advancedpage.py:91
+msgid "Not supported by this device"
+msgstr "No compatible con este dispositivo"
 
-#: data/org.freedesktop.Piper.desktop.in:4
-#: data/org.freedesktop.Piper.appdata.xml.in.in:8
-msgid "Configurable mouse configuration utility"
-msgstr "Utilidad de configuración de ratón configurable"
+#: cheddar/application.py:198
+msgid "translator-credits"
+msgstr "Amaro Martínez <xoas@airmail.cc>, 2019, 2020"
 
-#. Translators: Do NOT translate or transliterate this text (this is an icon file name)!
-#: data/org.freedesktop.Piper.desktop.in:7
-msgid "org.freedesktop.Piper"
-msgstr "org.freedesktop.Piper"
+#: cheddar/autopilotpage.py:104
+msgid "Choose a game…"
+msgstr "Elige un juego…"
 
-#. Translators: Search terms to find this application. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
-#: data/org.freedesktop.Piper.desktop.in:12
-msgid "gaming;configuration;mouse;mice;"
-msgstr "gaming;configuración;ratón;ratones;"
+#: cheddar/autopilotpage.py:108
+msgid "No games detected"
+msgstr "No se detectaron juegos"
 
-#: data/org.freedesktop.Piper.appdata.xml.in.in:10
-msgid ""
-"Piper is a graphical user interface to configure gaming mice. Configuration "
-"options include changing the resolution (DPI) of the mouse, adding and "
-"removing profiles, setting LED colors and changing button behaviors."
+#: cheddar/autopilotpage.py:148
+msgid "This is already the default profile — the rule won't change anything."
+msgstr "Este ya es el perfil predeterminado: la regla no cambiará nada."
+
+#: cheddar/autopilotpage.py:318
+msgid "New Profile"
+msgstr "Nuevo perfil"
+
+#: cheddar/autopilotpage.py:319
+msgid "Name for the new profile (saved from current mouse setup):"
 msgstr ""
-"Piper es una interfaz gráfica de usuario para configurar ratones «gaming». "
-"Las opciones de configuración incluyen cambiar la resolución PPP (DPI) del "
-"ratón, añadir y eliminar perfiles, configurar los colores de los LED y "
-"cambiar el comportamiento de los botones."
+  "Nombre del nuevo perfil (se guarda con la configuración actual del "
+  "ratón):"
 
-#: data/org.freedesktop.Piper.appdata.xml.in.in:16
-msgid ""
-"Piper requires libratbag’s ratbagd, the daemon to actually communicate with "
-"the mice. Piper is merely a front end to ratbagd, ratbagd must be installed "
-"and running when Piper is launched."
-msgstr ""
-"Piper necesita ratbagd de libratbag, el demonio, para poder comunicarse con "
-"los ratones. Piper es simplemente un frontal para ratbagd, ratbagd debe "
-"estar instalado y funcionando cuando inicie Piper."
+#: cheddar/autopilotpage.py:402
+#, python-brace-format
+msgid "Perfil activado: {}"
+msgstr "Perfil activado: {}"
 
-#: data/org.freedesktop.Piper.appdata.xml.in.in:33
-msgid "The button configuraton page"
-msgstr "La página de configuración de botones"
+#: cheddar/autopilotpage.py:423
+msgid "Error"
+msgstr "Error"
 
-#: data/org.freedesktop.Piper.appdata.xml.in.in:37
-msgid "The LED configuraton page"
-msgstr "La página de configuración de LEDs"
+#: cheddar/autopilotpage.py:431
+msgid "Active"
+msgstr "Activo"
 
-#: data/org.freedesktop.Piper.appdata.xml.in.in:41
-msgid "The resolution configuraton page"
-msgstr "La página de configuración de resolución"
+#: cheddar/autopilotpage.py:433
+msgid "Automation disabled"
+msgstr "Automatización desactivada"
 
-#. Translators: section header for mapping one button's click to another.
-#: piper/buttondialog.py:141
+#: cheddar/autopilotpage.py:457
+msgid "Add game"
+msgstr "Añadir juego"
+
+#: cheddar/autopilotpage.py:478
+msgid "Edit game rule"
+msgstr "Editar regla del juego"
+
+#: cheddar/autopilotpage.py:507
+msgid "Remove game rule?"
+msgstr "¿Quitar la regla del juego?"
+
+#: cheddar/autopilotpage.py:508
+#, python-brace-format
+msgid "Rule for “{}” will be removed. The game itself is not affected."
+msgstr "Se quitará la regla de «{}». El juego no se verá afectado."
+
+#: cheddar/autopilotpage.py:509
+msgid "Remove"
+msgstr "Quitar"
+
+#: cheddar/autopilotpage.py:545
+msgid "No games mapped yet"
+msgstr "Aún no hay juegos asignados"
+
+#: cheddar/autopilotpage.py:546
+msgid "Use “Add game” to switch profiles automatically."
+msgstr "Usa «Añadir juego» para cambiar de perfil automáticamente."
+
+#: cheddar/autopilotpage.py:565
+msgid "Manual rule"
+msgstr "Regla manual"
+
+#: cheddar/autopilotpage.py:588
+msgid "missing"
+msgstr "no existe"
+
+#: cheddar/buttondialog.py:160
 msgid "Button mapping"
-msgstr "Mapeado de botones"
+msgstr "Botones"
 
-#. Translators: section header for assigning special functions to buttons.
-#: piper/buttondialog.py:150
+#: cheddar/buttondialog.py:175
 msgid "Special mapping"
-msgstr "Mapeado especial"
+msgstr "Acciones"
 
-#. Translators: the {} will be replaced with the button index, e.g.
-#. "Button 1 click".
-#: piper/buttondialog.py:222 piper/buttonspage.py:90
+#: cheddar/buttondialog.py:185
+msgid "Disable"
+msgstr "Desactivar"
+
+#: cheddar/buttondialog.py:185
+msgid "Other"
+msgstr "Otros"
+
+#: cheddar/buttondialog.py:251 cheddar/buttonspage.py:83
 msgid "Button {} click"
-msgstr "Pulsación del botón {}"
+msgstr "Botón {}"
 
-#: piper/buttonspage.py:94
-msgid "Macro: {}"
-msgstr "Macro: {}"
-
-#. Translators: the button is turned disabled, e.g. off.
-#: piper/buttonspage.py:97
+#: cheddar/buttonspage.py:91
 msgid "Disabled"
 msgstr "Desactivado"
 
-#. Translators: the button has an unknown function.
-#: piper/buttonspage.py:100 piper/ratbagd.py:665
+#: cheddar/buttonspage.py:93 cheddar/ratbagd.py:1126
 msgid "Unknown"
 msgstr "Desconocido"
 
-#: piper/buttonspage.py:108
+#: cheddar/buttonspage.py:105
+#, python-brace-format
 msgid "Configure button {}"
 msgstr "Configurar botón {}"
 
-#: piper/mouseperspective.py:90 data/ui/ResolutionsPage.ui:209
+#: cheddar/keyhumanize.py:58
+msgid "Copy (Ctrl+C)"
+msgstr "Copiar (Ctrl+C)"
+
+#: cheddar/keyhumanize.py:59
+msgid "Paste (Ctrl+V)"
+msgstr "Pegar (Ctrl+V)"
+
+#: cheddar/keyhumanize.py:60
+msgid "Cut (Ctrl+X)"
+msgstr "Cortar (Ctrl+X)"
+
+#: cheddar/keyhumanize.py:61
+msgid "Undo (Ctrl+Z)"
+msgstr "Deshacer (Ctrl+Z)"
+
+#: cheddar/keyhumanize.py:62
+msgid "Redo (Ctrl+Y)"
+msgstr "Rehacer (Ctrl+Y)"
+
+#: cheddar/keyhumanize.py:63
+msgid "Select all (Ctrl+A)"
+msgstr "Seleccionar todo (Ctrl+A)"
+
+#: cheddar/keyhumanize.py:64
+msgid "Save (Ctrl+S)"
+msgstr "Guardar (Ctrl+S)"
+
+#: cheddar/keyhumanize.py:128
+msgid "Empty macro"
+msgstr "Macro vacía"
+
+#: cheddar/keyhumanize.py:162
+#, python-brace-format
+msgid "Macro · {}"
+msgstr "Macro: {}"
+
+#: cheddar/mouseperspective.py:78
+msgid "Apply"
+msgstr "Aplicar"
+
+#: cheddar/mouseperspective.py:135
+msgid "AutoPilot"
+msgstr "AutoPilot"
+
+#: cheddar/mouseperspective.py:138
+msgid "Mouse setup"
+msgstr "Ajustes del ratón"
+
+#: cheddar/mouseperspective.py:260 cheddar/profilerow.py:54
+msgid "Rename Profile"
+msgstr "Renombrar perfil"
+
+#: cheddar/mouseperspective.py:261
+#, python-brace-format
+msgid "Enter a new name for profile \"{}\":"
+msgstr "Introduce un nuevo nombre para el perfil «{}\":"
+
+#: cheddar/mouseperspective.py:283
+#, python-brace-format
+msgid "Delete profile \"{}\"?"
+msgstr "¿Eliminar el perfil «{}»?"
+
+#: cheddar/mouseperspective.py:284
+msgid "Game rules that use it will be removed too."
+msgstr "También se eliminarán las reglas de juego que lo usan."
+
+#: cheddar/mouseperspective.py:285
+msgid "Delete"
+msgstr "Eliminar"
+
+#: cheddar/mouseperspective.py:318
 msgid "Resolutions"
 msgstr "Resoluciones"
 
-#: piper/mouseperspective.py:92
+#: cheddar/mouseperspective.py:322
 msgid "Buttons"
 msgstr "Botones"
 
-#: piper/mouseperspective.py:94
+#: cheddar/mouseperspective.py:326
 msgid "LEDs"
 msgstr "LEDs"
 
-#: piper/ratbagd.py:655
+#: cheddar/mouseperspective.py:337
+msgid "Advanced"
+msgstr "Avanzado"
+
+#: cheddar/profilerow.py:55
+msgid "Enter a new name for this profile:"
+msgstr "Introduce un nuevo nombre para este perfil:"
+
+#: cheddar/promptdialog.py:71 cheddar/window.py:123
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: cheddar/ratbagd.py:1116
 msgid "Left mouse button click"
-msgstr "Pulsación del botón primario del ratón"
+msgstr "Clic izquierdo"
 
-#: piper/ratbagd.py:656
+#: cheddar/ratbagd.py:1117
 msgid "Right mouse button click"
-msgstr "Pulsación del botón secundario del ratón"
+msgstr "Clic derecho"
 
-#: piper/ratbagd.py:657
+#: cheddar/ratbagd.py:1118
 msgid "Middle mouse button click"
-msgstr "Pulsación del botón central del ratón"
+msgstr "Clic central"
 
-#: piper/ratbagd.py:658
+#: cheddar/ratbagd.py:1119
 msgid "Backward"
 msgstr "Atrás"
 
-#: piper/ratbagd.py:659
+#: cheddar/ratbagd.py:1120
 msgid "Forward"
 msgstr "Adelante"
 
-#: piper/ratbagd.py:664
+#: cheddar/ratbagd.py:1125
 msgid "Invalid"
-msgstr "No válida"
+msgstr "No válido"
 
-#: piper/ratbagd.py:666
+#: cheddar/ratbagd.py:1127
 msgid "Doubleclick"
-msgstr "Doble pulsación"
+msgstr "Doble clic"
 
-#: piper/ratbagd.py:667
+#: cheddar/ratbagd.py:1128
 msgid "Wheel Left"
-msgstr "Rueda a la izquierda"
+msgstr "Rueda izquierda"
 
-#: piper/ratbagd.py:668
+#: cheddar/ratbagd.py:1129
 msgid "Wheel Right"
-msgstr "Rueda a la derecha"
+msgstr "Rueda derecha"
 
-#: piper/ratbagd.py:669
+#: cheddar/ratbagd.py:1130
 msgid "Wheel Up"
-msgstr "Rueda hacia arriba"
+msgstr "Rueda arriba"
 
-#: piper/ratbagd.py:670
+#: cheddar/ratbagd.py:1131
 msgid "Wheel Down"
-msgstr "Rueda hacia abajo"
+msgstr "Rueda abajo"
 
-#: piper/ratbagd.py:671
+#: cheddar/ratbagd.py:1132
 msgid "Ratchet Mode"
-msgstr "Modo de giro gradual"
+msgstr "Modo de rueda"
 
-#: piper/ratbagd.py:672
+#: cheddar/ratbagd.py:1133
 msgid "Cycle Resolution Up"
-msgstr "Ciclo de resolución siguiente"
+msgstr "DPI siguiente"
 
-#: piper/ratbagd.py:673
+#: cheddar/ratbagd.py:1134
 msgid "Cycle Resolution Down"
-msgstr "Ciclo de resolución anterior"
+msgstr "DPI anterior"
 
-#: piper/ratbagd.py:674
+#: cheddar/ratbagd.py:1135
 msgid "Resolution Up"
-msgstr "Aumentar resolución"
+msgstr "Subir DPI"
 
-#: piper/ratbagd.py:675
+#: cheddar/ratbagd.py:1136
 msgid "Resolution Down"
-msgstr "Reducir resolución"
+msgstr "Bajar DPI"
 
-#: piper/ratbagd.py:676
+#: cheddar/ratbagd.py:1137
 msgid "Resolution Switch"
-msgstr "Cambiar resolución"
+msgstr "Cambiar DPI"
 
-#: piper/ratbagd.py:677
+#: cheddar/ratbagd.py:1138
 msgid "Default Resolution"
-msgstr "Resolución predeterminada"
+msgstr "DPI predeterminado"
 
-#: piper/ratbagd.py:678
+#: cheddar/ratbagd.py:1139
 msgid "Cycle Profile Up"
-msgstr "Ciclo de perfil siguiente"
-
-#: piper/ratbagd.py:679
-msgid "Cycle Profile Down"
-msgstr "Ciclo de perfil anterior"
-
-#: piper/ratbagd.py:680
-msgid "Profile Up"
 msgstr "Perfil siguiente"
 
-#: piper/ratbagd.py:681
-msgid "Profile Down"
+#: cheddar/ratbagd.py:1140
+msgid "Cycle Profile Down"
 msgstr "Perfil anterior"
 
-#: piper/ratbagd.py:682
-msgid "Second Mode"
-msgstr "Segundo modo"
+#: cheddar/ratbagd.py:1141
+msgid "Profile Up"
+msgstr "Subir perfil"
 
-#: piper/ratbagd.py:683
+#: cheddar/ratbagd.py:1142
+msgid "Profile Down"
+msgstr "Bajar perfil"
+
+#: cheddar/ratbagd.py:1143
+msgid "Second Mode"
+msgstr "G-Shift"
+
+#: cheddar/ratbagd.py:1144
 msgid "Battery Level"
-msgstr "Nivel de la batería"
+msgstr "Nivel de batería"
 
 #. Translators: this is used when there is no macro to preview.
-#: piper/ratbagd.py:813 data/ui/ButtonDialog.ui:106 data/ui/ButtonDialog.ui:187
+#: cheddar/ratbagd.py:1316
 msgid "None"
 msgstr "Ninguno"
 
 #. Translators: the LED is off.
-#: piper/ratbagd.py:895 data/ui/LedDialog.ui:395
+#: cheddar/ratbagd.py:1405
 msgid "Off"
 msgstr "Apagado"
 
 #. Translators: the LED has a single, solid color.
-#: piper/ratbagd.py:897 data/ui/LedDialog.ui:66
+#: cheddar/ratbagd.py:1407
 msgid "Solid"
 msgstr "Sólido"
 
 #. Translators: the LED is cycling between red, green and blue.
-#: piper/ratbagd.py:899 data/ui/LedDialog.ui:189
+#: cheddar/ratbagd.py:1409
 msgid "Cycle"
 msgstr "Ciclo"
 
 #. Translators: the LED's is pulsating a single color on different
 #. brightnesses.
-#: piper/ratbagd.py:902 data/ui/LedDialog.ui:355
+#: cheddar/ratbagd.py:1412
 msgid "Breathing"
 msgstr "Respiración"
 
-#: piper/window.py:54
+#: cheddar/window.py:56
 msgid "Cannot connect to ratbagd"
 msgstr "No se puede conectar a ratbagd"
 
-#: piper/window.py:55
+#: cheddar/window.py:58
 msgid ""
-"Please make sure ratbagd is running and your user is in the required group"
+  "Please make sure ratbagd is running and your user is in the required "
+  "group"
 msgstr ""
-"Asegúrese de que ratbagd se esté ejecutando y que su usuario esté en el "
-"grupo requerido"
+  "Asegúrese de que ratbagd se esté ejecutando y que su usuario esté en "
+  "el grupo requerido"
 
-#: piper/window.py:58
-msgid "Incompatible ratbagd API version (required: {}, provided: {})"
-msgstr ""
-"Versión de la API ratbagd incompatible (necesaria: {}, proporcionada: {})"
-
-#: piper/window.py:59
-msgid "Please update both piper and libratbag to the latest versions"
+#: cheddar/window.py:68
+msgid "Please update both cheddar and libratbag to the latest versions"
 msgstr "Actualice tanto piper como libratbag a las últimas versiones"
 
-#: piper/window.py:73 piper/window.py:127
+#: cheddar/window.py:95 cheddar/window.py:230
 msgid "Cannot find any devices"
 msgstr "No se puede encontrar ningún dispositivo"
 
-#: piper/window.py:74 piper/window.py:128
+#: cheddar/window.py:96 cheddar/window.py:231
 msgid "Please make sure your device is supported and plugged in"
 msgstr "Asegúrese de que su dispositivo es compatible y está conectado"
 
-#: piper/window.py:86
-msgid "There are unapplied changes. Are you sure you want to quit?"
-msgstr "Hay cambios no aplicados. ¿Seguro que quiere salir?"
+#: cheddar/window.py:120
+msgid "Unapplied changes"
+msgstr "Cambios sin aplicar"
 
-#: piper/window.py:95
-msgid "Ooops. ratbagd has disappeared"
-msgstr "Vaya. ratbagd ha desaparecido"
+#: cheddar/window.py:121
+msgid ""
+  "There are unapplied changes. Are you sure you want to close the "
+  "window?"
+msgstr "Hay cambios sin aplicar. ¿Seguro que quieres cerrar la ventana?"
 
-#: piper/window.py:96
-msgid "Please restart Piper"
-msgstr "Reinicie Piper"
+#: cheddar/window.py:124
+msgid "Close anyway"
+msgstr "Cerrar de todos modos"
 
-#. The current device disconnected, which can only happen from the
-#. mouse perspective as we'd otherwise be in the welcome screen with
-#. more than one device remaining. Hence, we display the error
-#. perspective.
-#: piper/window.py:119
+#: cheddar/window.py:196
+msgid "ratbagd has gone idle or disconnected"
+msgstr "ratbagd se ha detenido o desconectado"
+
+#: cheddar/window.py:197
+msgid "Attempting to reconnect automatically..."
+msgstr "Intentando reconectar automáticamente…"
+
+#: cheddar/window.py:220
 msgid "Your device disconnected!"
 msgstr "¡Su dispositivo está desconectado!"
 
-#: piper/window.py:120
+#: cheddar/window.py:221
 msgid "Please make sure your device is plugged in"
 msgstr "Asegúrese de que su dispositivo está conectado"
 
-#: piper/window.py:159
+#: cheddar/window.py:245
+msgid "Select a Device"
+msgstr "Seleccionar un dispositivo"
+
+#: cheddar/window.py:262
 msgid "Cannot display device SVG"
 msgstr "No se puede mostrar el SVG del dispositivo"
 
-#: piper/window.py:166
+#: cheddar/window.py:266
 msgid "Newer version of ratbagd required"
 msgstr "Se requiere una versión más reciente de ratbagd"
 
-#: piper/window.py:167
+#: cheddar/window.py:267
 msgid "Please update to the latest available version"
 msgstr "Actualice a la última versión disponible"
 
-#: piper/window.py:169
+#: cheddar/window.py:271
 msgid "Unknown exception occurred"
 msgstr "Ha ocurrido una excepción desconocida"
 
-#: data/ui/AboutDialog.ui.in:10
-msgid "Version: @version@"
-msgstr "Versión: @version@"
+#: data/ui/AdvancedPage.ui:32
+msgid "Angle snapping"
+msgstr "Corrección de ángulo"
 
-#: data/ui/AboutDialog.ui.in:12
-msgid "Visit Piper on GitHub"
-msgstr "Visitar Piper en GitHub"
+#: data/ui/AdvancedPage.ui:37
+msgid "Debounce time"
+msgstr "Tiempo de rebote"
 
-#: data/ui/AboutDialog.ui.in:13
-msgid "translator-credits"
-msgstr "Amaro Martínez <xoas@airmail.cc>, 2019, 2020"
-
-#: data/ui/ButtonDialog.ui:65
-msgid "Search for a button mapping"
-msgstr "Buscar un mapeado de botón"
-
-#: data/ui/ButtonDialog.ui:91
-msgid "Capture a macro for this button"
-msgstr "Capturar una macro para este botón"
-
-#: data/ui/ButtonDialog.ui:104
-msgid "The currently set macro"
-msgstr "La macro actualmente establecida"
-
-#: data/ui/ButtonDialog.ui:129
-msgid "Send keystroke"
-msgstr "Enviar pulsación de teclas"
-
-#: data/ui/ButtonDialog.ui:169
-msgid "Enter a new key sequence for the macro."
-msgstr "Introduzca una combinación de teclas nueva para la macro."
-
-#: data/ui/ButtonDialog.ui:221
-msgid "Press Escape to cancel or Return to accept."
-msgstr "Pulse Esc para cancelar o Intro para aceptar."
-
-#: data/ui/ButtonDialog.ui:252
-msgid "Set the device’s handedness."
-msgstr "Establezca la mano dominante del dispositivo."
-
-#: data/ui/ButtonDialog.ui:270
-msgid ""
-"This allows you to swap the order of the primary mouse buttons. In left-"
-"handed mode, the physical left mouse button generates a right mouse click "
-"and vice versa."
-msgstr ""
-"Esto le permite cambiar el orden de los botones principales del ratón. En "
-"modo zurdo, el botón primario físico del ratón genera una pulsación "
-"secundaria del ratón y viceversa."
-
-#: data/ui/ButtonDialog.ui:290
-msgid "Left Handed"
-msgstr "Zurdo"
-
-#: data/ui/ButtonDialog.ui:295
-msgid "The left mouse button generates a left mouse click"
-msgstr "El botón primario del ratón genera una pulsación primaria del ratón"
-
-#: data/ui/ButtonDialog.ui:309
-msgid "Right Handed"
-msgstr "Diestro"
-
-#: data/ui/ButtonDialog.ui:314
-msgid "The left mouse button generates a right mouse click"
-msgstr "El botón primario del ratón genera una pulsación secundaria del ratón"
-
-#: data/ui/ButtonDialog.ui:354 data/ui/LedDialog.ui:414
-msgid "Cancel"
-msgstr "Cancelar"
-
-#: data/ui/ButtonDialog.ui:356 data/ui/LedDialog.ui:418
-msgid "Ignore any changes made"
-msgstr "Ignorar los cambios realizados"
-
-#: data/ui/ButtonDialog.ui:362 data/ui/LedDialog.ui:430
-#: data/ui/MousePerspective.ui:132
-msgid "Apply"
-msgstr "Aplicar"
-
-#: data/ui/ButtonDialog.ui:365 data/ui/LedDialog.ui:435
-msgid "Apply any changes made"
-msgstr "Aplicar los cambios realizados"
-
-#: data/ui/ButtonDialog.ui:405
-msgid "No button mapping found"
-msgstr "No se ha encontrado ningún mapeado de botón"
-
-#: data/ui/ButtonDialog.ui:421
-msgid "Try a different search"
-msgstr "Pruebe a hacer una búsqueda diferente"
-
-#: data/ui/ErrorPerspective.ui:16
-msgid "Here, rodent, rodent, rodent…"
-msgstr "Aquí, roedor, roedor, roedor…"
-
-#: data/ui/ErrorPerspective.ui:69
-msgid "Uh Oh! Something went wrong…"
-msgstr "Algo ha fallado…"
-
-#: data/ui/ErrorPerspective.ui:73 data/ui/WelcomePerspective.ui:123
-msgid "Quit"
-msgstr "Salir"
-
-#: data/ui/LedDialog.ui:58 data/ui/LedDialog.ui:209
-msgid "Choose a color for the LED"
-msgstr "Elija un color para el LED"
-
-#: data/ui/LedDialog.ui:90 data/ui/LedDialog.ui:257
-msgid "Choose a brightness for the LED"
-msgstr "Elija un brillo para el LED"
-
-#: data/ui/LedDialog.ui:104 data/ui/LedDialog.ui:270
-msgid "Brightness"
-msgstr "Brillo"
-
-#: data/ui/LedDialog.ui:135 data/ui/LedDialog.ui:301
-msgid "Choose an effect duration for the LED"
-msgstr "Elija una duración de efecto para el LED"
-
-#: data/ui/LedDialog.ui:153 data/ui/LedDialog.ui:319
-msgid "ms"
-msgstr "ms"
-
-#: data/ui/LedDialog.ui:175 data/ui/LedDialog.ui:341
-msgid "Effect duration"
-msgstr "Duración del efecto"
-
-#: data/ui/LedDialog.ui:212
-msgid "Pick a Color for the LED"
-msgstr "Elegir un color para el LED"
-
-#: data/ui/LedDialog.ui:226
-msgid "Color"
-msgstr "Color"
-
-#: data/ui/LedDialog.ui:380
-msgid "This LED is off"
-msgstr "Este LED está apagado"
-
-#: data/ui/MousePerspective.ui:44
-msgid "Something went wrong. The device has been reset to a previous state."
-msgstr ""
-"Algo salió mal. El dispositivo se ha restablecido a un estado anterior."
-
-#: data/ui/MousePerspective.ui:101
-msgid "Select another profile"
-msgstr "Seleccione otro perfil"
-
-#: data/ui/MousePerspective.ui:126
-msgid "Commit the changes to the device"
-msgstr "Efectuar los cambios en el dispositivo"
-
-#: data/ui/MousePerspective.ui:170
-msgid "Click to switch to another profile"
-msgstr "Pulse para cambiar a otro perfil"
-
-#: data/ui/MousePerspective.ui:185
-msgid "Add profile"
-msgstr "Añadir perfil"
-
-#: data/ui/MousePerspective.ui:189
-msgid "Add a new profile to the device"
-msgstr "Añadir un nuevo perfil al dispositivo"
-
-#: data/ui/OptionButton.ui:9
-msgid "Open the configuration dialog"
-msgstr "Abre el diálogo de configuración"
-
-#: data/ui/ProfileRow.ui:16
-msgid "Remove this profile from the device"
-msgstr "Quite este perfil del dispositivo"
-
-#. Translators: this is used to indicate the active resolution.
-#: data/ui/ResolutionRow.ui:37
-msgid "Active"
-msgstr "Activo"
-
-#: data/ui/ResolutionRow.ui:77
-msgid "Set this resolution’s DPI"
-msgstr "Establezca el DPI de esta resolución"
-
-#. Translators: the rate at which the device reports movement.
-#: data/ui/ResolutionsPage.ui:43
+#: data/ui/AdvancedPage.ui:46
 msgid "Report rate"
 msgstr "Velocidad de respuesta"
 
-#: data/ui/ResolutionsPage.ui:60
-msgid "Change the profile’s report rate"
-msgstr "Cambia la velocidad de respuesta del perfil"
+#: data/ui/AdvancedPage.ui:58
+msgid "125"
+msgstr "125"
 
-#: data/ui/ResolutionsPage.ui:105
+#: data/ui/AdvancedPage.ui:59
+msgid "125 Hz"
+msgstr "125 Hz"
+
+#: data/ui/AdvancedPage.ui:65
+msgid "250"
+msgstr "250"
+
+#: data/ui/AdvancedPage.ui:66
+msgid "250 Hz"
+msgstr "250 Hz"
+
+#: data/ui/AdvancedPage.ui:72
+msgid "500"
+msgstr "500"
+
+#: data/ui/AdvancedPage.ui:73
+msgid "500 Hz"
+msgstr "500 Hz"
+
+#: data/ui/AdvancedPage.ui:79
+msgid "1000"
+msgstr "1000"
+
+#: data/ui/AdvancedPage.ui:80
+msgid "1000 Hz"
+msgstr "1000 Hz"
+
+#: data/ui/AdvancedPage.ui:90
 msgid "Hz"
 msgstr "Hz"
 
-#. Translators: the sensitivity of the device's sensor.
-#: data/ui/ResolutionsPage.ui:125
-msgid "Sensitivity"
-msgstr "Sensibilidad"
+#: data/ui/AdvancedPage.ui:105
+msgid "Reset advanced options to defaults"
+msgstr "Restablecer las opciones avanzadas"
 
-#: data/ui/ResolutionsPage.ui:174
-msgid "Add a new resolution to the profile"
-msgstr "Añadir una nueva resolución al perfil"
+#: data/ui/AdvancedPage.ui:117 data/ui/ButtonsPage.ui:31 data/ui/LedsPage.ui:31
+#: data/ui/ResolutionsPage.ui:64
+msgid "Reset to defaults"
+msgstr "Restablecer valores"
 
-#: data/ui/WelcomePerspective.ui:20
-msgid "Welcome"
-msgstr "Bienvenido"
-
-#: data/ui/WelcomePerspective.ui:38
-msgctxt "A subtitle under the \"Welcome\" title."
-msgid "Select a device to configure it"
-msgstr "Seleccionar un dispositivo para configurarlo"
-
-#: data/ui/WelcomePerspective.ui:89
-msgctxt "A tooltip over the list of devices."
-msgid "Select a device to configure it"
-msgstr "Seleccione un dispositivo para configurarlo"
-
-#: data/ui/WelcomePerspective.ui:119
-msgid "Select a Device"
-msgstr "Seleccione un dispositivo"
-
-#: data/ui/Window.ui:8
-msgid "_About Piper"
-msgstr "_Acerca de Piper"
-
-msgid "AutoPilot"
-msgstr "AutoPilot"
-
-msgid "Mouse setup"
-msgstr "Ajustes del ratón"
-
+#: data/ui/AutoPilotPage.ui:14
 msgid "Automatic profile switching"
 msgstr "Cambio Automático de Perfiles"
 
+#: data/ui/AutoPilotPage.ui:21
+msgid ""
+  "When a game starts, its profile is loaded onto the mouse "
+  "automatically."
+msgstr ""
+  "Cuando un juego se ejecuta o toma foco, su perfil se carga al ratón "
+  "automáticamente."
+
+#: data/ui/AutoPilotPage.ui:22
 msgid "Your games"
 msgstr "Tus juegos"
 
-msgid "When a game starts, its profile is loaded onto the mouse automatically."
-msgstr "Cuando un juego se ejecuta o toma foco, su perfil se carga al ratón automáticamente."
-
-msgid "Add game"
-msgstr "Añadir juego"
-
+#: data/ui/AutoPilotPage.ui:33
 msgid "System Settings"
 msgstr "Ajustes del sistema"
 
-msgid "Launch on system startup"
-msgstr "Ejecutar al iniciar sesión"
-
+#: data/ui/AutoPilotPage.ui:37
 msgid "Start Cheddar in the background tray when you log in"
 msgstr "Inicia el demonio de fondo en segundo plano silenciosamente"
 
-msgid "Switch notifications"
-msgstr "Notificaciones de cambio"
+#: data/ui/AutoPilotPage.ui:38
+msgid "Launch on system startup"
+msgstr "Ejecutar al iniciar sesión"
 
+#: data/ui/AutoPilotPage.ui:44
 msgid "Show a system notification when switching profiles"
 msgstr "Muestra una burbuja del sistema al conmutar perfil"
 
+#: data/ui/AutoPilotPage.ui:45
+msgid "Switch notifications"
+msgstr "Notificaciones de cambio"
+
+#: data/ui/ButtonDialog.ui:19
+msgid "Configure button"
+msgstr "Configurar botón"
+
+#: data/ui/ButtonDialog.ui:25 data/ui/LedDialog.ui:25
+msgid "Ignore any changes made"
+msgstr "Ignorar los cambios realizados"
+
+#: data/ui/ButtonDialog.ui:31 data/ui/LedDialog.ui:31
+msgid "Apply any changes made"
+msgstr "Aplicar los cambios realizados"
+
+#: data/ui/ButtonDialog.ui:63
+msgid "Search mappings"
+msgstr "Buscar asignaciones"
+
+#: data/ui/ButtonDialog.ui:83
+msgid "Capture a macro for this button"
+msgstr "Capturar una macro para este botón"
+
+#: data/ui/ButtonDialog.ui:95
+msgid "Send keystroke"
+msgstr "Enviar pulsación de teclas"
+
+#: data/ui/ButtonDialog.ui:141
+msgid "Enter a new key sequence for the macro."
+msgstr "Introduzca una combinación de teclas nueva para la macro."
+
+#: data/ui/ButtonDialog.ui:181
+msgid "Set the device’s handedness."
+msgstr "Establezca la mano dominante del dispositivo."
+
+#: data/ui/ButtonDialog.ui:191
+msgid ""
+  "This allows you to swap the order of the primary mouse buttons. In "
+  "left-handed mode, the physical left mouse button generates a right "
+  "mouse click and vice versa."
+msgstr ""
+  "Esto le permite cambiar el orden de los botones principales del "
+  "ratón. En modo zurdo, el botón primario físico del ratón genera una "
+  "pulsación secundaria del ratón y viceversa."
+
+#: data/ui/ButtonDialog.ui:204
+msgid "Left Handed"
+msgstr "Zurdo"
+
+#: data/ui/ButtonDialog.ui:205
+msgid "The left mouse button generates a left mouse click"
+msgstr "El botón primario del ratón genera una pulsación primaria del ratón"
+
+#: data/ui/ButtonDialog.ui:211
+msgid "Right Handed"
+msgstr "Diestro"
+
+#: data/ui/ButtonDialog.ui:212
+msgid "The left mouse button generates a right mouse click"
+msgstr "El botón primario del ratón genera una pulsación secundaria del ratón"
+
+#: data/ui/ButtonDialog.ui:233
+msgid "Try a different search"
+msgstr "Pruebe a hacer una búsqueda diferente"
+
+#: data/ui/ButtonDialog.ui:235
+msgid "No button mapping found"
+msgstr "No se ha encontrado ningún mapeado de botón"
+
+#: data/ui/ButtonRow.ui:18
+msgid "Button"
+msgstr "Botones"
+
+#: data/ui/ButtonsPage.ui:19
+msgid "Reset buttons to sequential 1:1 mapping"
+msgstr "Restablecer botones a su asignación original 1:1"
+
+#: data/ui/DeviceRow.ui:26
+msgid "Device"
+msgstr "Dispositivo"
+
+#: data/ui/GameRuleRow.ui:25
 msgid "Delete this rule"
 msgstr "Eliminar regla"
 
-msgid "Watching for running games…"
-msgstr "Supervisando juegos en ejecución…"
+#: data/ui/LedDialog.ui:52 data/ui/LedDialog.ui:149
+msgid "Color"
+msgstr "Color"
 
-msgid "Profile automation is disabled"
-msgstr "Automatización desactivada"
+#: data/ui/LedDialog.ui:57 data/ui/LedDialog.ui:154
+msgid "Pick a color for the LED"
+msgstr "Elige un color para el LED"
 
-msgid "Last change:"
-msgstr "Último cambio:"
+#: data/ui/LedDialog.ui:83 data/ui/LedDialog.ui:165
+msgid "Brightness"
+msgstr "Brillo"
 
-msgid "Inactive"
-msgstr "Inactivo"
+#: data/ui/LedDialog.ui:104 data/ui/LedDialog.ui:186
+msgid "Effect duration"
+msgstr "Duración del efecto"
+
+#: data/ui/LedDialog.ui:122 data/ui/LedDialog.ui:204
+msgid "ms"
+msgstr "ms"
+
+#: data/ui/LedDialog.ui:240
+msgid "This LED is off"
+msgstr "Este LED está apagado"
+
+#: data/ui/LedsPage.ui:19
+msgid "Reset LEDs to default mode"
+msgstr "Restablecer los LEDs a su modo original"
+
+#: data/ui/MousePerspective.ui:23
+msgid "Something went wrong. The device has been reset to a previous state."
+msgstr ""
+  "Algo salió mal. El dispositivo se ha restablecido a un estado "
+  "anterior."
+
+#: data/ui/MousePerspective.ui:66
+msgid "Switch to another profile"
+msgstr "Cambiar a otro perfil"
+
+#: data/ui/MousePerspective.ui:79
+msgid "Save the current mouse setup as a new profile"
+msgstr "Guardar la configuración actual del ratón como un perfil nuevo"
+
+#: data/ui/MousePerspective.ui:91
+msgid "Add profile"
+msgstr "Añadir perfil"
+
+#: data/ui/OptionButton.ui:8
+msgid "Open the configuration dialog"
+msgstr "Abre el diálogo de configuración"
+
+#: data/ui/ProfileRow.ui:21 data/ui/Window.ui:65
+msgid "Profile 1"
+msgstr "Perfil siguiente"
+
+#: data/ui/ProfileRow.ui:28 data/ui/UserProfileRow.ui:34
+msgid "Rename this profile"
+msgstr "Renombrar este perfil"
+
+#: data/ui/ProfileRow.ui:38
+msgid "Remove this profile from the device"
+msgstr "Quite este perfil del dispositivo"
+
+#: data/ui/PromptDialog.ui:22 data/ui/RuleDialog.ui:22
+msgid "Save"
+msgstr "Guardar"
+
+#: data/ui/PromptDialog.ui:36
+msgid "Name"
+msgstr "Nombre"
+
+#: data/ui/PromptDialog.ui:45
+msgid "Profile name"
+msgstr "Nombre del perfil"
+
+#: data/ui/ResolutionRow.ui:26
+msgid "DPI value"
+msgstr "Valor de DPI"
+
+#: data/ui/ResolutionRow.ui:32
+msgid "DPI"
+msgstr "DPI"
+
+#: data/ui/ResolutionRow.ui:75
+msgid "Disable this resolution"
+msgstr "Desactivar esta resolución"
+
+#: data/ui/ResolutionRow.ui:80
+msgid "Set active"
+msgstr "Activar"
+
+#: data/ui/ResolutionRow.ui:81
+msgid "Set this resolution as active"
+msgstr "Establecer esta resolución como activa"
+
+#: data/ui/ResolutionsPage.ui:52
+msgid "Reset resolutions to standard default DPI steps"
+msgstr "Restablecer los niveles de DPI habituales"
+
+#: data/ui/RuleDialog.ui:36
+msgid "Installed game"
+msgstr "Juego instalado"
+
+#: data/ui/RuleDialog.ui:47
+msgid "Game executable"
+msgstr "Ejecutable del juego"
+
+#: data/ui/RuleDialog.ui:55
+msgid "Switch to profile"
+msgstr "Cambiar a perfil"
+
+#: data/ui/UserProfileRow.ui:20
+msgid "Your profile — stored on this PC"
+msgstr "Tu perfil — guardado en este PC"
+
+#: data/ui/UserProfileRow.ui:27
+msgid "Profile"
+msgstr "Perfil siguiente"
+
+#: data/ui/UserProfileRow.ui:44
+msgid "Delete this profile"
+msgstr "Eliminar este perfil"
+
+#: data/ui/WelcomePerspective.ui:22
+msgid "Select a device"
+msgstr "Selecciona un dispositivo"
+
+#: data/ui/WelcomePerspective.ui:31 data/ui/WelcomePerspective.ui:42
+msgid "Select a device to configure it"
+msgstr "Elige un ratón de la lista para configurarlo"
+
+#: data/ui/Window.ui:12
+msgid "About Cheddar"
+msgstr "Acerca de Cheddar"
+
+#: data/ui/Window.ui:20 data/ui/Window.ui:32
+msgid "Cheddar"
+msgstr "Cheddar"
+
+#: data/ui/Window.ui:43
+msgid "Back"
+msgstr "Atrás"
+
+#: data/ui/Window.ui:52
+msgid "Select another profile"
+msgstr "Seleccionar otro perfil"
+
+#: data/ui/Window.ui:83
+msgid "Commit the changes to the device"
+msgstr "Efectuar los cambios en el dispositivo"
+
+#: data/ui/Window.ui:95
+msgid "Main menu"
+msgstr "Menú principal"
+
+#~ msgid "Piper"
+#~ msgstr "Piper"
+
+#~ msgid "Configurable mouse configuration utility"
+#~ msgstr "Utilidad de configuración de ratón configurable"
+
+#~ msgid "org.freedesktop.Piper"
+#~ msgstr "org.freedesktop.Piper"
+
+#~ msgid "gaming;configuration;mouse;mice;"
+#~ msgstr "gaming;configuración;ratón;ratones;"
+
+#~ msgid ""
+#~ "Piper is a graphical user interface to configure gaming mice. "
+#~ "Configuration options include changing the resolution (DPI) of the mouse, "
+#~ "adding and removing profiles, setting LED colors and changing button "
+#~ "behaviors."
+#~ msgstr ""
+#~ "Piper es una interfaz gráfica de usuario para configurar ratones "
+#~ "«gaming». Las opciones de configuración incluyen cambiar la resolución "
+#~ "PPP (DPI) del ratón, añadir y eliminar perfiles, configurar los colores "
+#~ "de los LED y cambiar el comportamiento de los botones."
+
+#~ msgid ""
+#~ "Piper requires libratbag’s ratbagd, the daemon to actually communicate "
+#~ "with the mice. Piper is merely a front end to ratbagd, ratbagd must be "
+#~ "installed and running when Piper is launched."
+#~ msgstr ""
+#~ "Piper necesita ratbagd de libratbag, el demonio, para poder comunicarse "
+#~ "con los ratones. Piper es simplemente un frontal para ratbagd, ratbagd "
+#~ "debe estar instalado y funcionando cuando inicie Piper."
+
+#~ msgid "The button configuraton page"
+#~ msgstr "La página de configuración de botones"
+
+#~ msgid "The LED configuraton page"
+#~ msgstr "La página de configuración de LEDs"
+
+#~ msgid "The resolution configuraton page"
+#~ msgstr "La página de configuración de resolución"
+
+#~ msgid "Incompatible ratbagd API version (required: {}, provided: {})"
+#~ msgstr ""
+#~ "Versión de la API ratbagd incompatible (necesaria: {}, proporcionada: {})"
+
+#~ msgid "Ooops. ratbagd has disappeared"
+#~ msgstr "Vaya. ratbagd ha desaparecido"
+
+#~ msgid "Please restart Piper"
+#~ msgstr "Reinicie Piper"
+
+#~ msgid "Version: @version@"
+#~ msgstr "Versión: @version@"
+
+#~ msgid "Visit Piper on GitHub"
+#~ msgstr "Visitar Piper en GitHub"
+
+#~ msgid "Search for a button mapping"
+#~ msgstr "Buscar un mapeado de botón"
+
+#~ msgid "The currently set macro"
+#~ msgstr "La macro actualmente establecida"
+
+#~ msgid "Press Escape to cancel or Return to accept."
+#~ msgstr "Pulse Esc para cancelar o Intro para aceptar."
+
+#~ msgid "Here, rodent, rodent, rodent…"
+#~ msgstr "Aquí, roedor, roedor, roedor…"
+
+#~ msgid "Uh Oh! Something went wrong…"
+#~ msgstr "Algo ha fallado…"
+
+#~ msgid "Quit"
+#~ msgstr "Salir"
+
+#~ msgid "Choose a color for the LED"
+#~ msgstr "Elija un color para el LED"
+
+#~ msgid "Choose a brightness for the LED"
+#~ msgstr "Elija un brillo para el LED"
+
+#~ msgid "Choose an effect duration for the LED"
+#~ msgstr "Elija una duración de efecto para el LED"
+
+#~ msgid "Add a new profile to the device"
+#~ msgstr "Añadir un nuevo perfil al dispositivo"
+
+#~ msgid "Change the profile’s report rate"
+#~ msgstr "Cambia la velocidad de respuesta del perfil"
+
+#~ msgid "Sensitivity"
+#~ msgstr "Sensibilidad"
+
+#~ msgid "Add a new resolution to the profile"
+#~ msgstr "Añadir una nueva resolución al perfil"
+
+#~ msgid "Welcome"
+#~ msgstr "Bienvenido"
+
+#~ msgctxt "A tooltip over the list of devices."
+#~ msgid "Select a device to configure it"
+#~ msgstr "Seleccione un dispositivo para configurarlo"
+
+#~ msgid "Watching for running games…"
+#~ msgstr "Supervisando juegos en ejecución…"
+
+#~ msgid "Last change:"
+#~ msgstr "Último cambio:"
+
+#: data/ui/WelcomePerspective.ui
+msgid "Choose a device from the list to configure it"
+msgstr "Elige un ratón de la lista para configurarlo"
+
+#: data/ui/AutoPilotPage.ui
+msgid "System settings"
+msgstr "Ajustes del sistema"
+
+#: cheddar/devicerow.py
+msgid "Firmware"
+msgstr "Firmware"

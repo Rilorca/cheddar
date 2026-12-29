@@ -23,9 +23,6 @@ install_man(
      install_dir: man1dir,
 )
 
-about_dialog = configure_file(input: 'ui/AboutDialog.ui.in',
-                              output: 'AboutDialog.ui',
-                              configuration: conf)
 
 install_data('io.github.rilorca.Cheddar.svg', install_dir: icondir)
 foreach size : ['16x16', '24x24', '32x32', '48x48', '64x64', '128x128', '256x256', '512x512']
@@ -92,7 +89,6 @@ gresource = configure_file(input: 'cheddar.gresource.xml.in',
 
 gnome.compile_resources('cheddar', gresource,
                         source_dir: '.',
-                        dependencies: [about_dialog],
-                        gresource_bundle: true,
+                                                gresource_bundle: true,
                         install: true,
                         install_dir: pkgdatadir)

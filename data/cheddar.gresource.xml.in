@@ -5,20 +5,25 @@
         <file>enter-keyboard-shortcut.svg</file>
         <file>led-off.svg</file>
         <file>svgs/svg-lookup.ini</file>
-        <file>adwaita.css</file>
 
-        <file preprocess="xml-stripblanks">AboutDialog.ui</file>
         <file preprocess="xml-stripblanks">ui/AdvancedPage.ui</file>
+        <file preprocess="xml-stripblanks">ui/AutoPilotPage.ui</file>
         <file preprocess="xml-stripblanks">ui/ButtonDialog.ui</file>
         <file preprocess="xml-stripblanks">ui/ButtonRow.ui</file>
+        <file preprocess="xml-stripblanks">ui/ButtonsPage.ui</file>
         <file preprocess="xml-stripblanks">ui/DeviceRow.ui</file>
         <file preprocess="xml-stripblanks">ui/ErrorPerspective.ui</file>
-        <file preprocess="xml-stripblanks">ui/MousePerspective.ui</file>
+        <file preprocess="xml-stripblanks">ui/GameRuleRow.ui</file>
         <file preprocess="xml-stripblanks">ui/LedDialog.ui</file>
+        <file preprocess="xml-stripblanks">ui/LedsPage.ui</file>
+        <file preprocess="xml-stripblanks">ui/MousePerspective.ui</file>
         <file preprocess="xml-stripblanks">ui/OptionButton.ui</file>
         <file preprocess="xml-stripblanks">ui/ProfileRow.ui</file>
+        <file preprocess="xml-stripblanks">ui/PromptDialog.ui</file>
         <file preprocess="xml-stripblanks">ui/ResolutionRow.ui</file>
         <file preprocess="xml-stripblanks">ui/ResolutionsPage.ui</file>
+        <file preprocess="xml-stripblanks">ui/RuleDialog.ui</file>
+        <file preprocess="xml-stripblanks">ui/UserProfileRow.ui</file>
         <file preprocess="xml-stripblanks">ui/WelcomePerspective.ui</file>
         <file preprocess="xml-stripblanks">ui/Window.ui</file>
 

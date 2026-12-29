@@ -1,6 +1,6 @@
-from typing import Callable, Union
+from typing import Callable, Iterator, Union
 
-from gi.repository import GObject
+from gi.repository import GObject, Gtk
 
 
 def connect_signal_with_weak_ref(
@@ -19,3 +19,17 @@ def connect_signal_with_weak_ref(
     handler = obj.connect(signal, func, *args)
     ref_obj.weak_ref(lambda: obj.disconnect(handler))
     return handler
+
+
+def iter_children(widget: Gtk.Widget) -> Iterator[Gtk.Widget]:
+    """Yield direct child widgets in GTK4 (replacement for GTK3 get_children())."""
+    child = widget.get_first_child()
+    while child is not None:
+        nxt = child.get_next_sibling()
+        yield child
+        child = nxt
+
+
+def clear_listbox(listbox: Gtk.ListBox) -> None:
+    for child in list(iter_children(listbox)):
+        listbox.remove(child)

@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<!DOCTYPE cambalache-project SYSTEM "cambalache-project.dtd">
+<!-- Created with Cambalache 1.2.0 -->
+<cambalache-project version="1.0.0" target_tk="gtk-4.0" depends="libadwaita-1">
+  <ui template-class="AdvancedPage" filename="ui/AdvancedPage.ui"/>
+  <ui template-class="AutoPilotPage" filename="ui/AutoPilotPage.ui"/>
+  <ui template-class="ButtonDialog" filename="ui/ButtonDialog.ui"/>
+  <ui template-class="ButtonRow" filename="ui/ButtonRow.ui"/>
+  <ui template-class="ButtonsPage" filename="ui/ButtonsPage.ui"/>
+  <ui template-class="DeviceRow" filename="ui/DeviceRow.ui"/>
+  <ui template-class="ErrorPerspective" filename="ui/ErrorPerspective.ui"/>
+  <ui template-class="GameRuleRow" filename="ui/GameRuleRow.ui"/>
+  <ui template-class="LedDialog" filename="ui/LedDialog.ui"/>
+  <ui template-class="LedsPage" filename="ui/LedsPage.ui"/>
+  <ui template-class="MousePerspective" filename="ui/MousePerspective.ui"/>
+  <ui template-class="OptionButton" filename="ui/OptionButton.ui"/>
+  <ui template-class="ProfileRow" filename="ui/ProfileRow.ui"/>
+  <ui template-class="PromptDialog" filename="ui/PromptDialog.ui"/>
+  <ui template-class="ResolutionRow" filename="ui/ResolutionRow.ui"/>
+  <ui template-class="ResolutionsPage" filename="ui/ResolutionsPage.ui"/>
+  <ui template-class="RuleDialog" filename="ui/RuleDialog.ui"/>
+  <ui template-class="UserProfileRow" filename="ui/UserProfileRow.ui"/>
+  <ui template-class="WelcomePerspective" filename="ui/WelcomePerspective.ui"/>
+  <ui template-class="Window" filename="ui/Window.ui"/>
+</cambalache-project>

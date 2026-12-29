@@ -8,7 +8,8 @@ import sys
 sys.path.insert(0, '@pythondir@')
 
 gi.require_version('Gio', '2.0')
-gi.require_version('Gtk', '3.0')
+gi.require_version('Gtk', '4.0')
+gi.require_version('Adw', '1')
 from gi.repository import Gio, Gtk
 gtk_version = Gtk.get_major_version(), Gtk.get_minor_version()
 if gtk_version < (@gtk_major_version@, @gtk_minor_version@):

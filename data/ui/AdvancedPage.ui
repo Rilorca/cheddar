@@ -1,296 +1,130 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Generated with glade 3.40.0 -->
-<interface>
-  <requires lib="gtk+" version="3.22"/>
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Created with Cambalache 1.2.0 -->
+<interface domain="cheddar">
+  <!-- interface-name AdvancedPage.ui -->
+  <requires lib="gtk" version="4.0"/>
+  <requires lib="libadwaita" version="1.8"/>
   <template class="AdvancedPage" parent="GtkBox">
-    <property name="visible">True</property>
-    <property name="can-focus">False</property>
+    <property name="margin-bottom">18</property>
+    <property name="margin-end">24</property>
+    <property name="margin-start">24</property>
+    <property name="margin-top">18</property>
+    <property name="orientation">horizontal</property>
+    <property name="spacing">24</property>
     <child>
-      <object class="GtkBox">
-        <property name="width-request">380</property>
-        <property name="visible">True</property>
-        <property name="can-focus">False</property>
-        <property name="border-width">20</property>
+      <object class="GtkBox" id="mousemap_box">
+        <property name="halign">center</property>
+        <property name="hexpand">True</property>
+        <property name="valign">center</property>
+        <property name="vexpand">True</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkBox" id="adv_side_box">
         <property name="orientation">vertical</property>
+        <property name="spacing">16</property>
+        <property name="valign">center</property>
+        <property name="width-request">340</property>
         <child>
-          <object class="GtkBox">
-            <property name="visible">True</property>
-            <property name="can-focus">False</property>
-            <property name="halign">center</property>
-            <property name="orientation">vertical</property>
-            <property name="spacing">20</property>
+          <object class="AdwPreferencesGroup" id="adv_group">
             <child>
-              <object class="GtkBox">
-                <property name="visible">True</property>
-                <property name="can-focus">False</property>
-                <property name="halign">center</property>
-                <property name="spacing">20</property>
-                <child>
-                  <object class="GtkLabel" id="rate_label">
-                    <property name="visible">True</property>
-                    <property name="can-focus">False</property>
-                    <property name="halign">end</property>
-                    <property name="label" translatable="yes" comments="Translators: the rate at which the device reports movement.">Report rate</property>
-                    <property name="justify">right</property>
-                    <property name="track-visited-links">False</property>
-                    <style>
-                      <class name="dim-label"/>
-                    </style>
-                  </object>
-                  <packing>
-                    <property name="expand">False</property>
-                    <property name="fill">True</property>
-                    <property name="position">0</property>
-                  </packing>
-                </child>
-                <child>
-                  <object class="GtkButtonBox" id="rate_button_box">
-                    <property name="visible">True</property>
-                    <property name="can-focus">False</property>
-                    <property name="tooltip-text" translatable="yes">Change the profile’s report rate</property>
-                    <property name="homogeneous">True</property>
-                    <property name="layout-style">expand</property>
-                    <child>
-                      <object class="GtkRadioButton" id="rate_125">
-                        <property name="label">125</property>
-                        <property name="visible">True</property>
-                        <property name="can-focus">True</property>
-                        <property name="receives-default">False</property>
-                        <property name="draw-indicator">False</property>
-                        <property name="group">rate_250</property>
-                      </object>
-                      <packing>
-                        <property name="expand">True</property>
-                        <property name="fill">True</property>
-                        <property name="position">0</property>
-                      </packing>
-                    </child>
-                    <child>
-                      <object class="GtkRadioButton" id="rate_250">
-                        <property name="label">250</property>
-                        <property name="visible">True</property>
-                        <property name="can-focus">True</property>
-                        <property name="receives-default">False</property>
-                        <property name="draw-indicator">False</property>
-                        <property name="group">rate_125</property>
-                      </object>
-                      <packing>
-                        <property name="expand">True</property>
-                        <property name="fill">True</property>
-                        <property name="position">1</property>
-                      </packing>
-                    </child>
-                    <child>
-                      <object class="GtkRadioButton" id="rate_500">
-                        <property name="label">500</property>
-                        <property name="visible">True</property>
-                        <property name="can-focus">True</property>
-                        <property name="receives-default">False</property>
-                        <property name="draw-indicator">False</property>
-                        <property name="group">rate_125</property>
-                      </object>
-                      <packing>
-                        <property name="expand">True</property>
-                        <property name="fill">True</property>
-                        <property name="position">2</property>
-                      </packing>
-                    </child>
-                    <child>
-                      <object class="GtkRadioButton" id="rate_1000">
-                        <property name="label">1000</property>
-                        <property name="visible">True</property>
-                        <property name="can-focus">True</property>
-                        <property name="receives-default">False</property>
-                        <property name="draw-indicator">False</property>
-                        <property name="group">rate_125</property>
-                      </object>
-                      <packing>
-                        <property name="expand">True</property>
-                        <property name="fill">True</property>
-                        <property name="position">3</property>
-                      </packing>
-                    </child>
-                  </object>
-                  <packing>
-                    <property name="expand">False</property>
-                    <property name="fill">True</property>
-                    <property name="position">1</property>
-                  </packing>
-                </child>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="visible">True</property>
-                    <property name="can-focus">False</property>
-                    <property name="halign">start</property>
-                    <property name="label" translatable="yes">Hz</property>
-                    <property name="track-visited-links">False</property>
-                    <style>
-                      <class name="dim-label"/>
-                    </style>
-                  </object>
-                  <packing>
-                    <property name="expand">False</property>
-                    <property name="fill">True</property>
-                    <property name="position">2</property>
-                  </packing>
-                </child>
+              <object class="AdwSwitchRow" id="angle_snapping_row">
+                <property name="title" translatable="yes">Angle snapping</property>
               </object>
-              <packing>
-                <property name="expand">False</property>
-                <property name="fill">True</property>
-                <property name="position">0</property>
-              </packing>
             </child>
             <child>
-              <object class="GtkBox">
-                <property name="visible">True</property>
-                <property name="can-focus">False</property>
-                <property name="spacing">20</property>
-                <child>
-                  <object class="GtkLabel" id="debounce_label">
-                    <property name="visible">True</property>
-                    <property name="can-focus">False</property>
-                    <property name="halign">end</property>
-                    <property name="label" translatable="yes">Debounce time</property>
-                    <property name="justify">right</property>
-                    <property name="track-visited-links">False</property>
-                    <style>
-                      <class name="dim-label"/>
-                    </style>
-                  </object>
-                  <packing>
-                    <property name="expand">False</property>
-                    <property name="fill">True</property>
-                    <property name="position">0</property>
-                  </packing>
-                </child>
-                <child>
-                  <object class="GtkComboBox" id="debounce">
-                    <property name="visible">True</property>
-                    <property name="can-focus">False</property>
-                  </object>
-                  <packing>
-                    <property name="expand">True</property>
-                    <property name="fill">True</property>
-                    <property name="position">1</property>
-                  </packing>
-                </child>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="visible">True</property>
-                    <property name="can-focus">False</property>
-                    <property name="halign">start</property>
-                    <property name="label" translatable="yes">ms</property>
-                    <property name="track-visited-links">False</property>
-                    <style>
-                      <class name="dim-label"/>
-                    </style>
-                  </object>
-                  <packing>
-                    <property name="expand">False</property>
-                    <property name="fill">True</property>
-                    <property name="position">2</property>
-                  </packing>
-                </child>
+              <object class="AdwComboRow" id="debounce_row">
+                <property name="title" translatable="yes">Debounce time</property>
               </object>
-              <packing>
-                <property name="expand">False</property>
-                <property name="fill">True</property>
-                <property name="position">1</property>
-              </packing>
             </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwPreferencesGroup">
             <child>
-              <object class="GtkBox">
-                <property name="visible">True</property>
-                <property name="can-focus">False</property>
-                <property name="spacing">20</property>
-                <child>
-                  <object class="GtkLabel" id="angle_snapping_label">
-                    <property name="visible">True</property>
-                    <property name="can-focus">False</property>
-                    <property name="halign">end</property>
-                    <property name="label" translatable="yes">Angle snapping</property>
-                    <property name="justify">right</property>
-                    <property name="track-visited-links">False</property>
-                    <style>
-                      <class name="dim-label"/>
-                    </style>
-                  </object>
-                  <packing>
-                    <property name="expand">False</property>
-                    <property name="fill">True</property>
-                    <property name="position">0</property>
-                  </packing>
-                </child>
-                <child>
-                  <object class="GtkSwitch" id="angle_snapping">
-                    <property name="visible">True</property>
-                    <property name="can-focus">True</property>
-                  </object>
-                  <packing>
-                    <property name="expand">False</property>
-                    <property name="fill">True</property>
-                    <property name="pack-type">end</property>
-                    <property name="position">1</property>
-                  </packing>
-                </child>
-              </object>
-              <packing>
-                <property name="expand">False</property>
-                <property name="fill">True</property>
-                <property name="position">2</property>
-              </packing>
-            </child>
-            <child>
-              <object class="GtkButton" id="btn_reset_advanced">
-                <property name="visible">True</property>
-                <property name="can-focus">True</property>
-                <property name="halign">center</property>
-                <property name="margin-top">14</property>
-                <property name="tooltip-text" translatable="yes">Reset advanced options to defaults</property>
-                <signal name="clicked" handler="_on_reset_clicked" swapped="no"/>
-                <child>
+              <object class="AdwActionRow" id="rate_row">
+                <property name="title" translatable="yes">Report rate</property>
+                <child type="suffix">
                   <object class="GtkBox">
-                    <property name="visible">True</property>
-                    <property name="spacing">6</property>
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">8</property>
+                    <property name="valign">center</property>
                     <child>
-                      <object class="GtkImage">
-                        <property name="visible">True</property>
-                        <property name="icon-name">edit-undo-symbolic</property>
+                      <object class="GtkBox" id="rate_button_box">
+                        <property name="orientation">horizontal</property>
+                        <property name="valign">center</property>
+                        <child>
+                          <object class="GtkToggleButton" id="rate_125">
+                            <property name="label" translatable="yes">125</property>
+                            <property name="tooltip-text" translatable="yes">125 Hz</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkToggleButton" id="rate_250">
+                            <property name="group">rate_125</property>
+                            <property name="label" translatable="yes">250</property>
+                            <property name="tooltip-text" translatable="yes">250 Hz</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkToggleButton" id="rate_500">
+                            <property name="group">rate_125</property>
+                            <property name="label" translatable="yes">500</property>
+                            <property name="tooltip-text" translatable="yes">500 Hz</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkToggleButton" id="rate_1000">
+                            <property name="group">rate_125</property>
+                            <property name="label" translatable="yes">1000</property>
+                            <property name="tooltip-text" translatable="yes">1000 Hz</property>
+                          </object>
+                        </child>
+                        <style>
+                          <class name="linked"/>
+                        </style>
                       </object>
                     </child>
                     <child>
                       <object class="GtkLabel">
-                        <property name="visible">True</property>
-                        <property name="label" translatable="yes">Reset to defaults</property>
+                        <property name="label" translatable="yes">Hz</property>
+                        <style>
+                          <class name="dim-label"/>
+                        </style>
                       </object>
                     </child>
                   </object>
                 </child>
-                <style>
-                  <class name="flat"/>
-                </style>
               </object>
-              <packing>
-                <property name="expand">False</property>
-                <property name="fill">True</property>
-                <property name="position">3</property>
-              </packing>
             </child>
           </object>
-          <packing>
-            <property name="expand">False</property>
-            <property name="fill">True</property>
-            <property name="position">0</property>
-          </packing>
+        </child>
+        <child>
+          <object class="GtkButton" id="btn_reset_advanced">
+            <property name="halign">center</property>
+            <property name="tooltip-text" translatable="yes">Reset advanced options to defaults</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">6</property>
+                <child>
+                  <object class="GtkImage">
+                    <property name="icon-name">edit-undo-symbolic</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label" translatable="yes">Reset to defaults</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <style>
+              <class name="flat"/>
+            </style>
+          </object>
         </child>
       </object>
-      <packing>
-        <property name="expand">False</property>
-        <property name="fill">True</property>
-        <property name="pack-type">end</property>
-        <property name="position">1</property>
-      </packing>
     </child>
   </template>
 </interface>

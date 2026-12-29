@@ -1,160 +1,100 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Generated with glade 3.40.0 -->
-<interface>
-  <requires lib="gtk+" version="3.22"/>
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Created with Cambalache 1.2.0 -->
+<interface domain="cheddar">
+  <!-- interface-name ResolutionRow.ui -->
+  <requires lib="gtk" version="4.0"/>
+  <requires lib="libadwaita" version="1.8"/>
   <template class="ResolutionRow" parent="GtkListBoxRow">
-    <property name="visible">True</property>
-    <property name="can-focus">False</property>
+    <property name="activatable">true</property>
+    <property name="selectable">false</property>
     <child>
       <object class="GtkBox">
-        <property name="visible">True</property>
-        <property name="can-focus">False</property>
         <property name="orientation">vertical</property>
         <child>
           <object class="GtkBox">
-            <property name="visible">True</property>
-            <property name="can-focus">False</property>
-            <property name="border-width">12</property>
-            <property name="spacing">6</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-end">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-top">12</property>
+            <property name="orientation">horizontal</property>
+            <property name="spacing">12</property>
             <child>
-              <object class="DPIEntry" id="dpi_entry">
-                <property name="visible">True</property>
-                <property name="halign">start</property>
-                <signal name="activate" handler="_on_dpi_entry_activate" swapped="no"/>
-                <signal name="focus-in-event" handler="_on_dpi_entry_focus_in" swapped="no"/>
-                <signal name="focus-out-event" handler="_on_dpi_entry_focus_out" swapped="no"/>
+              <object class="GtkEntry" id="dpi_entry">
+                <property name="activates-default">false</property>
+                <property name="input-purpose">digits</property>
+                <property name="max-width-chars">6</property>
+                <property name="tooltip-text" translatable="yes">DPI value</property>
+                <property name="width-chars">5</property>
               </object>
             </child>
             <child>
               <object class="GtkLabel" id="dpi_label">
-                <property name="visible">True</property>
-                <property name="can-focus">False</property>
-                <property name="halign">start</property>
-                <property name="label">DPI</property>
+                <property name="label" translatable="yes">DPI</property>
               </object>
-              <packing>
-                <property name="expand">True</property>
-                <property name="fill">True</property>
-                <property name="position">1</property>
-              </packing>
             </child>
             <child>
               <object class="GtkLabel" id="active_label">
-                <property name="name">active_label</property>
-                <property name="visible">False</property>
-                <property name="no-show-all">True</property>
-                <property name="can-focus">False</property>
                 <property name="halign">end</property>
-                <property name="label" translatable="yes" comments="Translators: this is used to indicate the active resolution.">active</property>
-                <property name="justify">right</property>
+                <property name="hexpand">True</property>
+                <property name="label" translatable="yes">Active</property>
+                <property name="visible">False</property>
                 <style>
-                  <class name="active-badge"/>
+                  <class name="dim-label"/>
                 </style>
               </object>
-              <packing>
-                <property name="expand">False</property>
-                <property name="fill">True</property>
-                <property name="pack-type">end</property>
-                <property name="position">2</property>
-              </packing>
             </child>
           </object>
-          <packing>
-            <property name="expand">True</property>
-            <property name="fill">True</property>
-            <property name="position">0</property>
-          </packing>
         </child>
         <child>
           <object class="GtkRevealer" id="revealer">
-            <property name="visible">True</property>
-            <property name="can-focus">False</property>
+            <property name="reveal-child">false</property>
             <child>
               <object class="GtkBox">
-                <property name="visible">True</property>
-                <property name="can-focus">False</property>
+                <property name="margin-bottom">12</property>
+                <property name="margin-end">12</property>
+                <property name="margin-start">12</property>
                 <property name="orientation">vertical</property>
-                <property name="spacing">6</property>
-                <property name="homogeneous">True</property>
+                <property name="spacing">12</property>
                 <child>
                   <object class="GtkScale" id="scale">
-                    <property name="visible">True</property>
-                    <property name="can-focus">True</property>
-                    <property name="tooltip-text" translatable="yes">Set this resolution's DPI</property>
-                    <property name="round-digits">0</property>
+                    <property name="adjustment">scale_adj</property>
                     <property name="digits">0</property>
                     <property name="draw-value">False</property>
-                    <property name="value-pos">bottom</property>
-                    <signal name="change-value" handler="_on_change_value" swapped="no"/>
-                    <signal name="scroll-event" handler="_on_scroll_event" swapped="no"/>
+                    <property name="hexpand">True</property>
+                    <property name="round-digits">0</property>
                   </object>
-                  <packing>
-                    <property name="expand">False</property>
-                    <property name="fill">True</property>
-                    <property name="position">0</property>
-                  </packing>
                 </child>
                 <child>
                   <object class="GtkBox">
-                    <property name="visible">True</property>
-                    <property name="can-focus">False</property>
-                    <property name="margin-start">6</property>
-                    <property name="margin-end">6</property>
-                    <property name="margin-top">6</property>
-                    <property name="margin-bottom">6</property>
-                    <property name="spacing">6</property>
-                    <property name="homogeneous">True</property>
+                    <property name="halign">end</property>
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">12</property>
                     <child>
                       <object class="GtkToggleButton" id="disable_button">
                         <property name="label" translatable="yes">Disable</property>
-                        <property name="name">disable_button</property>
-                        <property name="visible">True</property>
-                        <property name="sensitive">False</property>
-                        <property name="can-focus">True</property>
-                        <property name="receives-default">False</property>
                         <property name="tooltip-text" translatable="yes">Disable this resolution</property>
-                        <property name="margin-start">6</property>
                       </object>
-                      <packing>
-                        <property name="expand">False</property>
-                        <property name="fill">True</property>
-                        <property name="position">0</property>
-                      </packing>
                     </child>
                     <child>
                       <object class="GtkButton" id="active_button">
                         <property name="label" translatable="yes">Set active</property>
-                        <property name="name">active_button</property>
-                        <property name="visible">True</property>
-                        <property name="can-focus">True</property>
-                        <property name="receives-default">True</property>
                         <property name="tooltip-text" translatable="yes">Set this resolution as active</property>
-                        <property name="margin-end">6</property>
-                        <signal name="clicked" handler="_on_active_button_clicked" swapped="no"/>
                       </object>
-                      <packing>
-                        <property name="expand">False</property>
-                        <property name="fill">True</property>
-                        <property name="position">1</property>
-                      </packing>
                     </child>
                   </object>
-                  <packing>
-                    <property name="expand">False</property>
-                    <property name="fill">True</property>
-                    <property name="position">2</property>
-                  </packing>
                 </child>
               </object>
             </child>
           </object>
-          <packing>
-            <property name="expand">False</property>
-            <property name="fill">True</property>
-            <property name="position">1</property>
-          </packing>
         </child>
       </object>
     </child>
   </template>
+  <object class="GtkAdjustment" id="scale_adj">
+    <property name="lower">100</property>
+    <property name="page-increment">100</property>
+    <property name="step-increment">50</property>
+    <property name="upper">12000</property>
+    <property name="value">800</property>
+  </object>
 </interface>
