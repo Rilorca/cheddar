@@ -1350,8 +1350,26 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
                 cfg = autopilot_config.load()
                 self.assertEqual(cfg["rules"]["game.exe"], "sw:RenamedName")
 
+    def _ensure_gresource_registered(self):
+        try:
+            Gio.resources_lookup_data(
+                "/io/github/rilorca/Cheddar/ui/ButtonRow.ui",
+                Gio.ResourceLookupFlags.NONE,
+            )
+            return
+        except GLib.Error:
+            pass
+        gresource_path = os.path.abspath(
+            os.path.join(os.path.dirname(__file__), "..", "build", "data", "cheddar.gresource")
+        )
+        if not os.path.exists(gresource_path):
+            self.skipTest("cheddar.gresource not compiled yet")
+        res = Gio.Resource.load(gresource_path)
+        Gio.resources_register(res)
+
     def test_profile_rows_instantiation_and_rename_button(self):
         """Verify that UserProfileRow and ProfileRow instantiate without missing names or errors."""
+        self._ensure_gresource_registered()
         from cheddar.mouseperspective import UserProfileRow
         from cheddar.profilerow import ProfileRow
 
@@ -1374,6 +1392,7 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
         prof0 = self._make_profile(0, active_res=0, is_active=False)
         prof1 = self._make_profile(1, active_res=0, is_active=False)
         prof2 = self._make_profile(2, active_res=0, is_active=True)
+        prof2._leds = [MockRatbagdLed(0, mode=RatbagdLed.Mode.ON, color=(255, 255, 255), brightness=0, duration=0)]
         dev = self._make_device([prof0, prof1, prof2])
 
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1420,9 +1439,10 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
         from cheddar import autopilot_profiles
 
         prof0 = self._make_profile(0, active_res=0, is_active=True)
+        prof1 = self._make_profile(1, active_res=0, is_active=False)
         prof2 = self._make_profile(2, active_res=0, is_active=False)
-        prof2.leds = [MockRatbagdLed(0, mode=RatbagdLed.Mode.ON, color=(87.4, 227.2, 136.8), brightness=199.6)]
-        dev = self._make_device([prof0, prof2])
+        prof2._leds = [MockRatbagdLed(0, mode=RatbagdLed.Mode.ON, color=(87.4, 227.2, 136.8), brightness=199.6)]
+        dev = self._make_device([prof0, prof1, prof2])
 
         captured = autopilot_profiles.capture_profile(prof2)
         self.assertEqual(captured["leds"][0]["color"], [87, 227, 137])
@@ -1448,6 +1468,179 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
             finally:
                 for p in patches:
                     p.stop()
+
+    def test_apply_profile_refreshes_from_dbus_and_handles_none_led_color(self):
+        """apply_profile must refresh live D-Bus caches before diffing and not crash if led.color is None."""
+        prof = self._make_profile(2, active_res=0, is_active=True)
+        prof._buttons[0].mapping = 1
+        prof._leds = [MockRatbagdLed(0, mode=RatbagdLed.Mode.ON, color=(0, 0, 0), brightness=0, duration=0)]
+        prof._leds[0]._color = None
+
+        refreshed = {"called": False}
+
+        def _fake_refresh():
+            refreshed["called"] = True
+            # Simulate live ratbagd having a different button mapping than the stale cache.
+            prof._buttons[0].mapping = 2
+
+        prof.refresh_from_dbus = _fake_refresh
+
+        data = {
+            "version": 1,
+            "report_rate": 1000,
+            "resolutions": [],
+            "buttons": [{"index": 0, "type": 1, "value": 1}],
+            "leds": [{"index": 0, "mode": 1, "color": [255, 120, 0], "effect_duration": 0, "brightness": 0}],
+        }
+        apply_profile(data, prof)
+
+        self.assertTrue(refreshed["called"])
+        # Because refresh updated cached mapping to 2, differential write must set it back to 1.
+        self.assertEqual(prof._buttons[0].mapping, 1)
+        self.assertEqual(prof._leds[0].color, (255, 120, 0))
+
+    def test_editing_overwatch_then_switching_to_deadlock_keeps_profiles_isolated(self):
+        """Regression test: editing Overwatch, applying, then switching to DeadLock and editing it
+        must keep both profiles completely isolated without cross-contamination."""
+        self._ensure_gresource_registered()
+        from cheddar.mouseperspective import MousePerspective, UserProfileRow
+        from cheddar import autopilot_config
+
+        prof0 = self._make_profile(0, active_res=0, is_active=False)
+        prof1 = self._make_profile(1, active_res=0, is_active=False)
+        prof2 = self._make_profile(2, active_res=0, is_active=True)
+        prof2._leds = [MockRatbagdLed(0, mode=RatbagdLed.Mode.ON, color=(255, 255, 255), brightness=0, duration=0)]
+        dev = self._make_device([prof0, prof1, prof2])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg_file = os.path.join(tmpdir, "config.json")
+            store_file = os.path.join(tmpdir, "profiles.json")
+            state_file = os.path.join(tmpdir, "state.json")
+            with patch("cheddar.autopilot_config._CONFIG_FILE", cfg_file), \
+                 patch("cheddar.autopilotpage.is_daemon_service_active", return_value=False), \
+                 patch("cheddar.autopilotpage.autostart.is_autostart_enabled", return_value=False), \
+                 patch("cheddar.autopilot_profiles._STORE_FILE", store_file), \
+                 patch("cheddar.autopilot_profiles._STATE_FILE", state_file), \
+                 patch("cheddar.autopilot_profiles._STORE_DIR", tmpdir):
+
+                ow_data = capture_profile(prof2)
+                ow_data["buttons"][1] = {"index": 1, "type": 4, "value": [[1, 18], [2, 18]]}
+                ow_data["leds"] = [{"index": 0, "mode": 1, "color": [255, 120, 0], "effect_duration": 0, "brightness": 0}]
+
+                dl_data = capture_profile(prof2)
+                dl_data["buttons"][1] = {"index": 1, "type": 4, "value": [[1, 29], [1, 0], [2, 0], [2, 29]]}
+                dl_data["leds"] = [{"index": 0, "mode": 1, "color": [87, 227, 137], "effect_duration": 0, "brightness": 0}]
+
+                save_store({"Overwatch": ow_data, "DeadLock": dl_data})
+                autopilot_config.save({"enabled": False, "rules": {}})
+
+                mp = MousePerspective()
+                try:
+                    mp.set_device(dev)
+
+                    rows = {
+                        r.sw_name: r
+                        for r in mp.listbox_profiles.get_children()
+                        if isinstance(r, UserProfileRow)
+                    }
+                    # Activate Overwatch, edit button 0 -> 7, hit Apply
+                    mp._on_profile_row_activated(mp.listbox_profiles, rows["Overwatch"])
+                    self.assertEqual(mp._editing_sw_profile, "Overwatch")
+                    dev.active_profile.buttons[0].mapping = 7
+                    mp._on_save_button_clicked(None)
+
+                    # Switch to DeadLock, verify DeadLock loaded cleanly, edit button 0 -> 8, hit Apply
+                    mp._on_profile_row_activated(mp.listbox_profiles, rows["DeadLock"])
+                    self.assertEqual(mp._editing_sw_profile, "DeadLock")
+                    self.assertEqual(dev.active_profile.leds[0].color, (87, 227, 137))
+                    self.assertEqual(
+                        [list(k) for k in dev.active_profile.buttons[1].macro.keys],
+                        [[1, 29], [1, 0], [2, 0], [2, 29]],
+                    )
+                    dev.active_profile.buttons[0].mapping = 8
+                    mp._on_save_button_clicked(None)
+
+                    store = load_store()
+                    self.assertEqual(store["Overwatch"]["buttons"][0]["value"], 7)
+                    self.assertEqual(store["Overwatch"]["buttons"][1]["value"], [[1, 18], [2, 18]])
+                    self.assertEqual(store["Overwatch"]["leds"][0]["color"], [255, 120, 0])
+
+                    self.assertEqual(store["DeadLock"]["buttons"][0]["value"], 8)
+                    self.assertEqual(
+                        store["DeadLock"]["buttons"][1]["value"],
+                        [[1, 29], [1, 0], [2, 0], [2, 29]],
+                    )
+                    self.assertEqual(store["DeadLock"]["leds"][0]["color"], [87, 227, 137])
+                finally:
+                    mp.shutdown()
+
+    def test_save_button_saves_to_editing_sw_profile_even_if_state_file_changed_externally(self):
+        """Applying edits must save under _editing_sw_profile even if autopilot_state.json changed."""
+        self._ensure_gresource_registered()
+        from cheddar.mouseperspective import MousePerspective, UserProfileRow
+        from cheddar import autopilot_config
+
+        prof0 = self._make_profile(0, active_res=0, is_active=False)
+        prof1 = self._make_profile(1, active_res=0, is_active=False)
+        prof2 = self._make_profile(2, active_res=0, is_active=True)
+        prof2._leds = [MockRatbagdLed(0, mode=RatbagdLed.Mode.ON, color=(255, 255, 255), brightness=0, duration=0)]
+        dev = self._make_device([prof0, prof1, prof2])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg_file = os.path.join(tmpdir, "config.json")
+            store_file = os.path.join(tmpdir, "profiles.json")
+            state_file = os.path.join(tmpdir, "state.json")
+            with patch("cheddar.autopilot_config._CONFIG_FILE", cfg_file), \
+                 patch("cheddar.autopilotpage.is_daemon_service_active", return_value=False), \
+                 patch("cheddar.autopilotpage.autostart.is_autostart_enabled", return_value=False), \
+                 patch("cheddar.autopilot_profiles._STORE_FILE", store_file), \
+                 patch("cheddar.autopilot_profiles._STATE_FILE", state_file), \
+                 patch("cheddar.autopilot_profiles._STORE_DIR", tmpdir):
+
+                base = capture_profile(prof2)
+                save_store({"Overwatch": base, "DeadLock": capture_profile(prof2)})
+                autopilot_config.save({"enabled": False, "rules": {}})
+
+                mp = MousePerspective()
+                try:
+                    mp.set_device(dev)
+                    rows = {
+                        r.sw_name: r
+                        for r in mp.listbox_profiles.get_children()
+                        if isinstance(r, UserProfileRow)
+                    }
+                    mp._on_profile_row_activated(mp.listbox_profiles, rows["Overwatch"])
+                    dev.active_profile.buttons[0].mapping = 4
+
+                    # Simulate external daemon rewriting state file to DeadLock
+                    autopilot_profiles._set_active_user_profile("DeadLock")
+                    mp._on_save_button_clicked(None)
+
+                    store = load_store()
+                    self.assertEqual(store["Overwatch"]["buttons"][0]["value"], 4)
+                    self.assertEqual(store["DeadLock"]["buttons"][0]["value"], base["buttons"][0]["value"])
+                    self.assertEqual(autopilot_profiles.active_user_profile(), "Overwatch")
+                finally:
+                    mp.shutdown()
+
+    def test_button_dialog_places_keystroke_row_first(self):
+        """Send keystroke row must be the first item in ButtonDialog's mapping list."""
+        self._ensure_gresource_registered()
+        from cheddar.buttondialog import ButtonDialog
+
+        prof = self._make_profile(0, active_res=0, is_active=True)
+        dialog = ButtonDialog(prof.buttons[2], prof.buttons, RatbagDeviceType.MOUSE)
+        try:
+            children = dialog.listbox.get_children()
+            self.assertGreater(len(children), 1)
+            self.assertIs(children[0], dialog.row_keystroke)
+            dialog.listbox.invalidate_headers()
+            dialog._listbox_header_func(children[0], None)
+            dialog._listbox_header_func(children[1], children[0])
+            self.assertIsNone(children[0].get_header())
+            self.assertIsNotNone(children[1].get_header())
+        finally:
+            dialog.destroy()
 
 
 if __name__ == "__main__":

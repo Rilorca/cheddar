@@ -18,6 +18,7 @@ use tray::{spawn_tray, TrayState};
 
 const TICK_INTERVAL: Duration = Duration::from_millis(250);
 const PROCESS_SCAN_TICKS: u32 = 6; // 6 * 250ms = 1500ms for process scanning
+const NOTIFICATION_TIMEOUT_MS: i32 = 2000;
 
 struct WatcherState {
     config: AutoPilotConfig,
@@ -186,9 +187,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         if changed {
                             st.last_reported_dpi.insert(dev_name.clone(), current_dpi);
                             if last_dpi.is_some() && notifications_enabled {
+                                let dev_model = client.get_device_model(dev_path).await.unwrap_or_default();
+                                let icon = notify::resolve_device_icon(&dev_model);
                                 let summary = format!("DPI: {}", current_dpi);
                                 let body = format!("{}: Sensibilidad ajustada", dev_name);
-                                notifier.notify(&summary, &body, "input-mouse", 1500).await;
+                                notifier.notify(&summary, &body, &icon, NOTIFICATION_TIMEOUT_MS).await;
                             }
                             if let Some(th) = &tray_handle {
                                 let _ = th.update(|t| {
@@ -240,9 +243,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         if battery_pct <= 15 && !st.low_battery_notified.contains(&dev_name) {
                             st.low_battery_notified.insert(dev_name.clone());
                             if notifications_enabled {
-                                let summary = format!("⚠️ Batería Baja: {}", dev_name);
+                                let summary = format!("Batería Baja: {}", dev_name);
                                 let body = format!("El nivel de batería es {}%. Conecta el cable o base de carga.", battery_pct);
-                                notifier.notify(&summary, &body, "battery-caution", 6000).await;
+                                notifier.notify(&summary, &body, "battery-caution", NOTIFICATION_TIMEOUT_MS).await;
                             }
                         } else if battery_pct > 25 {
                             st.low_battery_notified.remove(&dev_name);
@@ -345,8 +348,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
 
-        // If no game matched and Cheddar GUI is open, do not force-switch to default profile!
-        if is_cheddar_running && matched_target.is_none() {
+        // If Cheddar GUI is open and we either cannot determine window focus (Wayland)
+        // or no game matched, yield control so we never overwrite slot 2 / autopilot_state.json
+        // while the user is editing profiles.
+        if is_cheddar_running && (!has_focused_window || matched_target.is_none()) {
             continue;
         }
 
@@ -417,11 +422,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                                     let summary = if exe_label == "__default__" {
                                         "Perfil Predeterminado".to_string()
                                     } else {
-                                        format!("🎮 {}", exe_label)
+                                        exe_label.clone()
                                     };
 
+                                    let icon = if exe_label != "__default__" {
+                                        notify::resolve_game_icon(&exe_label)
+                                    } else {
+                                        None
+                                    };
+                                    let icon = match icon {
+                                        Some(game_icon) => game_icon,
+                                        None => {
+                                            let dev_model = client.get_device_model(&dev_path).await.unwrap_or_default();
+                                            notify::resolve_device_icon(&dev_model)
+                                        }
+                                    };
                                     let body = format!("{}: {}", dev_name, target_str);
-                                    notifier.notify(&summary, &body, "input-mouse", 2500).await;
+                                    notifier.notify(&summary, &body, &icon, NOTIFICATION_TIMEOUT_MS).await;
                                 }
                             }
                         }

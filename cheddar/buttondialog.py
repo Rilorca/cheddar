@@ -152,7 +152,7 @@ class ButtonDialog(Gtk.Dialog):
             "notify::text", lambda o, p: self.listbox.invalidate_filter()
         )
 
-        i = 0
+        i = 1
         for button in buttons:
             key, name = self._get_button_name_and_description(button)
             # Translators: section header for mapping one button's click to another.
@@ -214,13 +214,14 @@ class ButtonDialog(Gtk.Dialog):
         # Adds headers to those rows where a new category starts, to separate
         # different kinds of mappings.
         if row == self.row_keystroke:
-            separator = Gtk.Separator(
-                orientation=Gtk.Orientation.HORIZONTAL, margin_top=18
-            )
-            row.set_header(separator)
+            row.set_header(None)
             return
 
-        add_header = row._section != before._section if before is not None else True
+        add_header = (
+            True
+            if before is None or before == self.row_keystroke
+            else row._section != before._section
+        )
 
         if not add_header:
             row.set_header(None)

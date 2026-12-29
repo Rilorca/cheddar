@@ -22,6 +22,7 @@ from .autopilot_games import installed_games
 from .autopilot_service import is_daemon_service_active
 from .autopilot_watcher import AutoPilotWatcher, RuleTarget
 from .ratbagd import RatbagdDevice, RatbagdProfile
+from .svg import get_svg
 
 import math
 import cairo
@@ -30,7 +31,8 @@ import gi
 gi.require_version("Gdk", "3.0")
 gi.require_version("Gio", "2.0")
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk  # noqa
+gi.require_version("Rsvg", "2.0")
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk, Rsvg  # noqa
 
 try:
     gi.require_version("Notify", "0.7")
@@ -810,14 +812,38 @@ class AutoPilotPage(Gtk.Box):
                         _("Perfil activado: {}").format(p_name),
                         "io.github.rilorca.Cheddar",
                     )
+                    n.set_timeout(2000)
+                    pb = None
                     try:
-                        theme = Gtk.IconTheme.get_default()
-                        pb = theme.load_icon("io.github.rilorca.Cheddar", 48, 0)
-                        if pb:
-                            n.set_image_from_pixbuf(pb)
+                        svg_bytes = get_svg(self._device.model)
+                        if svg_bytes:
+                            raw = Rsvg.Handle.new_from_data(svg_bytes).get_pixbuf_sub("#Device")
+                            if raw:
+                                scale = 48 / max(raw.get_width(), raw.get_height())
+                                pb = raw.scale_simple(
+                                    max(1, round(raw.get_width() * scale)),
+                                    max(1, round(raw.get_height() * scale)),
+                                    GdkPixbuf.InterpType.BILINEAR,
+                                )
                     except Exception:
                         pass
+                    if pb is None:
+                        try:
+                            pb = Gtk.IconTheme.get_default().load_icon(
+                                "io.github.rilorca.Cheddar", 48, 0
+                            )
+                        except Exception:
+                            pass
+                    if pb:
+                        n.set_image_from_pixbuf(pb)
                     n.show()
+                    def _close_notif(notif=n):
+                        try:
+                            notif.close()
+                        except Exception:
+                            pass
+                        return False
+                    GLib.timeout_add(2000, _close_notif)
                 except Exception:
                     pass
         except Exception as exc:

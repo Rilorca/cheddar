@@ -416,22 +416,7 @@ class RatbagdDevice(_RatbagdDBus):
                 if want_active != profile._active:
                     profile._active = want_active
                     profile.notify("is-active")
-            for res in profile._resolutions:
-                try:
-                    r_active = res._fetch_live_dbus_property("IsActive")
-                    r_default = res._fetch_live_dbus_property("IsDefault")
-                    r_disabled = res._fetch_live_dbus_property("IsDisabled")
-                except Exception:
-                    continue
-                if r_active is not None and bool(r_active) != res._active:
-                    res._active = bool(r_active)
-                    res.notify("is-active")
-                if r_default is not None and bool(r_default) != res._default:
-                    res._default = bool(r_default)
-                    res.notify("is-default")
-                if r_disabled is not None and bool(r_disabled) != res._disabled:
-                    res._disabled = bool(r_disabled)
-                    res.notify("is-disabled")
+            profile.refresh_from_dbus()
             if profile._active and active is None:
                 active = profile
         return active
@@ -550,11 +535,88 @@ class RatbagdProfile(_RatbagdDBus):
             obj.connect("notify", self._on_obj_notify)
 
     def _on_obj_notify(self, obj: GObject.GObject, pspec: Optional[GObject.ParamSpec]):
+        if getattr(self, "_refreshing_dbus", False):
+            return
         if pspec and pspec.name in ("is-active", "is_active", "active"):
             return
         if not self._dirty:
             self._dirty = True
             self.notify("dirty")
+
+    def refresh_from_dbus(self):
+        """Re-read live properties of this profile and its resolutions,
+        buttons, and LEDs from ratbagd into the local caches."""
+        self._refreshing_dbus = True
+        try:
+            try:
+                rate = self._fetch_live_dbus_property("ReportRate")
+                if rate is not None and rate != self._report_rate:
+                    self._report_rate = rate
+                    self.notify("report-rate")
+            except Exception:
+                pass
+
+            for res in self._resolutions:
+                try:
+                    r_val = res._fetch_live_dbus_property("Resolution")
+                    r_active = res._fetch_live_dbus_property("IsActive")
+                    r_default = res._fetch_live_dbus_property("IsDefault")
+                    r_disabled = res._fetch_live_dbus_property("IsDisabled")
+                except Exception:
+                    continue
+                if r_val is not None:
+                    conv = RatbagdResolution._convert_resolution_from_dbus(r_val)
+                    if conv != res._resolution:
+                        res._resolution = conv
+                        res.notify("resolution")
+                if r_active is not None and bool(r_active) != res._active:
+                    res._active = bool(r_active)
+                    res.notify("is-active")
+                if r_default is not None and bool(r_default) != res._default:
+                    res._default = bool(r_default)
+                    res.notify("is-default")
+                if r_disabled is not None and bool(r_disabled) != res._disabled:
+                    res._disabled = bool(r_disabled)
+                    res.notify("is-disabled")
+
+            for btn in self._buttons:
+                try:
+                    btn._fetch_live_dbus_property("Mapping")
+                except Exception:
+                    continue
+
+            for led in self._leds:
+                try:
+                    mode = led._fetch_live_dbus_property("Mode")
+                    color = led._fetch_live_dbus_property("Color")
+                    dur = led._fetch_live_dbus_property("EffectDuration")
+                    br = led._fetch_live_dbus_property("Brightness")
+                except Exception:
+                    continue
+                if mode is not None:
+                    mode_enum = RatbagdLed.Mode(mode)
+                    if mode_enum != led._mode:
+                        led._mode = mode_enum
+                        led.notify("mode")
+                if color is not None and tuple(color) != tuple(led._color or ()):
+                    led._color = tuple(color)
+                    led.notify("color")
+                if dur is not None and dur != led._effect_duration:
+                    led._effect_duration = dur
+                    led.notify("effect-duration")
+                if br is not None and br != led._brightness:
+                    led._brightness = br
+                    led.notify("brightness")
+
+            try:
+                dirty = self._fetch_live_dbus_property("IsDirty")
+                if dirty is not None and bool(dirty) != bool(self._dirty):
+                    self._dirty = bool(dirty)
+                    self.notify("dirty")
+            except Exception:
+                pass
+        finally:
+            self._refreshing_dbus = False
 
     def _on_properties_changed(self, proxy, changed_props, invalidated_props):
         try:

@@ -87,6 +87,7 @@ class MousePerspective(Gtk.Overlay):
         self._profile: Optional[RatbagdProfile] = None
         self._notification_error_timeout_id = 0
         self._autopilot_page: Optional[AutoPilotPage] = None
+        self._editing_sw_profile: Optional[str] = None
         # Sub-stack holding the per-profile mouse-config pages (Resolutions,
         # Buttons, LEDs, Advanced), nested inside the "Mouse setup" top view.
         self._config_stack: Optional[Gtk.Stack] = None
@@ -178,6 +179,11 @@ class MousePerspective(Gtk.Overlay):
 
         active_profile = device.active_profile
         assert active_profile is not None
+        self._editing_sw_profile = (
+            self._autopilot_page.current_user_profile
+            if active_profile.index == self._autopilot_page.scratch_slot
+            else None
+        )
         self._set_profile(active_profile)
 
         self._update_header_controls_visibility()
@@ -221,7 +227,16 @@ class MousePerspective(Gtk.Overlay):
         # show the banner and re-select whatever is truly active instead
         # of keeping a stale profile displayed until restart.
         self._show_notification_error()
-        self._refresh_active_label()
+        if self._device is not None:
+            active = self._device.active_profile
+            if active is not None:
+                page = self._autopilot_page
+                self._editing_sw_profile = (
+                    page.current_user_profile
+                    if page is not None and active.index == page.scratch_slot
+                    else None
+                )
+                self._set_profile(active)
 
     def _verify_active_profile(self, expected_index: int) -> bool:
         # Safety net for profile switches: if the async Commit failed and
@@ -247,10 +262,23 @@ class MousePerspective(Gtk.Overlay):
         GLib.timeout_add(400, self._refresh_active_label)
 
     def _refresh_active_label(self) -> bool:
-        if self._device is not None:
+        if self._device is None:
+            return False
+        is_dirty = any(p.dirty for p in self._device.profiles)
+        if not is_dirty:
+            try:
+                self._device.refresh_state_from_dbus()
+            except Exception:
+                pass
             active = self._device.active_profile
             if active is not None:
-                self._select_profile_row(active)
+                page = self._autopilot_page
+                self._editing_sw_profile = (
+                    page.current_user_profile
+                    if page is not None and active.index == page.scratch_slot
+                    else None
+                )
+                self._set_profile(active)
         return False  # one-shot
 
     def _update_reserved_slot_row(self) -> None:
@@ -305,6 +333,8 @@ class MousePerspective(Gtk.Overlay):
             if new_name and new_name != old_name:
                 assert self._autopilot_page is not None
                 if self._autopilot_page.rename_user_profile(old_name, new_name):
+                    if self._editing_sw_profile == old_name:
+                        self._editing_sw_profile = new_name
                     self._refresh_user_profile_rows()
                     if self.label_profile.get_label() == old_name:
                         self.label_profile.set_label(new_name)
@@ -323,6 +353,7 @@ class MousePerspective(Gtk.Overlay):
         if confirm.run() == Gtk.ResponseType.YES:
             assert self._autopilot_page is not None
             self._autopilot_page.delete_user_profile(name)
+            self._editing_sw_profile = self._autopilot_page.current_user_profile
             self._refresh_user_profile_rows()
             self._refresh_active_label()
         confirm.destroy()
@@ -332,20 +363,15 @@ class MousePerspective(Gtk.Overlay):
         # When the active profile is the slot AutoPilot manages, what's on
         # the mouse is one of the user's named profiles — label and select
         # that instead of the hidden "Profile N" slot.
-        if (
-            page is not None
-            and profile.index == page.scratch_slot
-            and page.current_user_profile
-        ):
-            self.label_profile.set_label(page.current_user_profile)
-            for row in self.listbox_profiles.get_children():
-                if (
-                    isinstance(row, UserProfileRow)
-                    and row.sw_name == page.current_user_profile
-                ):
-                    self.listbox_profiles.select_row(row)
-                    break
-            return
+        if page is not None and profile.index == page.scratch_slot:
+            sw_name = self._editing_sw_profile or page.current_user_profile
+            if sw_name:
+                self.label_profile.set_label(sw_name)
+                for row in self.listbox_profiles.get_children():
+                    if isinstance(row, UserProfileRow) and row.sw_name == sw_name:
+                        self.listbox_profiles.select_row(row)
+                        break
+                return
         for row in self.listbox_profiles.get_children():
             if isinstance(row, ProfileRow) and row.profile is profile:
                 self.listbox_profiles.select_row(row)
@@ -439,7 +465,7 @@ class MousePerspective(Gtk.Overlay):
         page = self._autopilot_page
         if page is None:
             return
-        name = page.current_user_profile
+        name = self._editing_sw_profile or page.current_user_profile
         active = self._device.active_profile
         if (
             name is not None
@@ -447,6 +473,7 @@ class MousePerspective(Gtk.Overlay):
             and active.index == page.scratch_slot
         ):
             page.save_active_as_user_profile(name)
+            ap._set_active_user_profile(name)
 
     @Gtk.Template.Callback("_on_notification_error_close_clicked")
     def _on_notification_error_close_clicked(self, button: Gtk.Button) -> None:
@@ -460,6 +487,7 @@ class MousePerspective(Gtk.Overlay):
             # A user profile: write it onto the mouse's reserved slot.
             assert self._autopilot_page is not None
             if self._autopilot_page.load_user_profile(row.sw_name):
+                self._editing_sw_profile = row.sw_name
                 if self._device is not None and self._device.active_profile is not None:
                     self._set_profile(self._device.active_profile)
                 self.label_profile.set_label(row.sw_name)
@@ -476,6 +504,7 @@ class MousePerspective(Gtk.Overlay):
             # Healing runs first so a single commit flushes everything.
             expected = row.profile.index
             try:
+                self._editing_sw_profile = None
                 ap._set_active_user_profile(None)
                 row.set_active()
                 try:
@@ -510,6 +539,7 @@ class MousePerspective(Gtk.Overlay):
         if self._autopilot_page is not None:
             saved = self._autopilot_page.save_current_setup_dialog(self.get_toplevel())
             if saved:
+                self._editing_sw_profile = saved
                 self._refresh_user_profile_rows()
                 self._autopilot_page.refresh_rules()
                 if self._device.active_profile is not None:

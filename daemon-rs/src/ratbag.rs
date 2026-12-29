@@ -49,6 +49,19 @@ impl RatbagClient {
         Ok(name)
     }
 
+    pub async fn get_device_model(&self, device_path: &OwnedObjectPath) -> Result<String> {
+        let proxy = zbus::Proxy::new(
+            &self.conn,
+            RATBAG_DEST,
+            device_path,
+            RATBAG_DEVICE_IFACE,
+        )
+        .await?;
+
+        let model: String = proxy.get_property("Model").await?;
+        Ok(model)
+    }
+
     pub async fn get_profile_paths(&self, device_path: &OwnedObjectPath) -> Result<Vec<OwnedObjectPath>> {
         let proxy = zbus::Proxy::new(
             &self.conn,
