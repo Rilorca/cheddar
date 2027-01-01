@@ -287,7 +287,7 @@ class HidppProfile(GObject.Object):
         self._disabled = False
         self._device: Optional["HidppDevice"] = None
         self._resolutions = [HidppResolution(info.dpi)] if info.dpi is not None else []
-        count = max(0, min(info.button_count, hidpp.FALLBACK_BUTTON_LIMIT))
+        count = max(0, min(info.button_count, hidpp.MAX_BUTTONS))
         self._buttons = []
         for i in range(count):
             raw = info.remapping[i] if i < len(info.remapping) else (i + 1)
@@ -295,7 +295,7 @@ class HidppProfile(GObject.Object):
             button = HidppButton(i, mapping)
             self._buttons.append(button)
             button.connect("notify", self._on_child_notify)
-        self._leds = [HidppLed(z) for z in info.zones[: hidpp.FALLBACK_LED_LIMIT]]
+        self._leds = [HidppLed(z) for z in info.zones[: hidpp.MAX_LED_ZONES]]
         for res in self._resolutions:
             res._profile = self
             res.connect("notify", self._on_child_notify)

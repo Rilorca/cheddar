@@ -334,6 +334,14 @@ class TestHidppProxy(unittest.TestCase):
         self.assertEqual(prof.buttons[2].mapping, 3)
         self.assertEqual(prof.report_rate, 1000)
 
+    def test_all_spy_buttons_are_exposed_for_real_svg_layouts(self):
+        info = self._info()
+        info.button_count = 11
+        info.remapping = list(range(1, 12)) + [0] * 5
+        dev = HidppDevice(info)
+        self.assertEqual(len(dev.active_profile.buttons), 11)
+        self.assertEqual(dev.active_profile.buttons[-1].mapping, 11)
+
     def test_unsupported_button_actions_are_rejected(self):
         btn = HidppButton(0, 1)
         self.assertEqual(

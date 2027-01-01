@@ -103,9 +103,11 @@ EFFECT_BREATHING = 0x0A
 ONBOARD_MODE_ONBOARD = 0x01
 ONBOARD_MODE_HOST = 0x02
 
-# Fallback SVG has 8 button positions and 3 LED zones.
-FALLBACK_BUTTON_LIMIT = 8
-FALLBACK_LED_LIMIT = 3
+# HID++ ButtonSpy has 16 remapping entries; lighting APIs expose a small
+# number of zones. Known devices use their full SVG layout; the generic
+# fallback only has 8 buttons and 3 LEDs and MouseMap skips the rest.
+MAX_BUTTONS = 16
+MAX_LED_ZONES = 16
 
 
 class HidppError(Exception):
@@ -885,7 +887,7 @@ def read_zones(h: HidppHandle) -> List[ZoneInfo]:
     api = _lighting_api(h)
     count = lighting_zone_count(h)
     zones = []
-    for zone in range(min(count, FALLBACK_LED_LIMIT)):
+    for zone in range(min(count, MAX_LED_ZONES)):
         location, effect_count = _zone_info(h, api, zone)
         effects = []
         for effect in range(min(effect_count, 16)):
