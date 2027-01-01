@@ -144,6 +144,13 @@ def apply_profile(data: Dict[str, Any], profile: RatbagdProfile) -> None:
     saturating ratbagd and mouse firmware EEPROM writes with dozens of
     redundant D-Bus calls on profile switches. The caller commits.
     """
+    refresh = getattr(profile, "refresh_from_dbus", None)
+    if callable(refresh):
+        try:
+            refresh()
+        except Exception as e:
+            logger.debug("could not refresh profile from D-Bus before apply: %s", e)
+
     rate = data.get("report_rate")
     rates = profile.report_rates or []
     if rate and (rate in rates or not rates):
@@ -219,7 +226,8 @@ def apply_profile(data: Dict[str, Any], profile: RatbagdProfile) -> None:
                 led.mode = mode_val
         if want.get("color") is not None:
             color_val = tuple(int(round(c)) for c in want["color"])
-            if tuple(getattr(led, "color", ())) != color_val:
+            current_color = getattr(led, "color", None)
+            if current_color is None or tuple(current_color) != color_val:
                 led.color = color_val
         if want.get("effect_duration") is not None:
             dur_val = int(round(want["effect_duration"]))
