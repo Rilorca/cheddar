@@ -5,6 +5,7 @@ import sys
 from gettext import gettext as _
 from typing import List, Optional, Tuple, Union
 
+from . import game_catalog
 from .ratbagd import (
     MODIFIER_KEYCODES,
     RatbagdButton,
@@ -36,12 +37,14 @@ class ButtonRow(Gtk.ListBoxRow):
         action_type: RatbagdButton.ActionType,
         value: Union[int, RatbagdButton.ActionSpecial, None],
         *args,
+        game_action=None,
         **kwargs,
     ) -> None:
         super().__init__(*args, **kwargs)
         self._section = section
         self._action_type = action_type
         self._value = value
+        self._game_action = game_action
 
         self.description_label.set_text(description)
         self.check_icon.set_visible(False)
@@ -94,6 +97,7 @@ class ButtonDialog(Adw.Dialog):
         kwargs.pop("use_header_bar", None)
         self._parent_win = kwargs.pop("transient_for", None)
         title = kwargs.pop("title", None)
+        self._game_action_groups = kwargs.pop("game_action_groups", None) or []
         super().__init__()
         if title is not None:
             self.dialog_title.set_title(title)
@@ -163,6 +167,26 @@ class ButtonDialog(Adw.Dialog):
             action in action_types
             for action in (RatbagdButton.ActionType.MACRO, RatbagdButton.ActionType.KEY)
         )
+        for game_name, actions in self._game_action_groups:
+            for action in actions:
+                section = game_name
+                if action.category:
+                    section = f"{game_name} · {action.category}"
+                row = ButtonRow(
+                    _(action.name),
+                    section,
+                    RatbagdButton.ActionType.MACRO,
+                    None,
+                    game_action=action,
+                )
+                row.set_tooltip_text(game_catalog.format_keystrokes(action.keystrokes))
+                plain_key = len(action.macro_keys) == 2
+                row.set_sensitive(
+                    RatbagdButton.ActionType.MACRO in action_types
+                    or (RatbagdButton.ActionType.KEY in action_types and plain_key)
+                )
+                self.listbox.insert(row, i)
+                i += 1
         for button in buttons:
             key, name = self._get_button_name_and_description(button)
             row = ButtonRow(
@@ -202,14 +226,21 @@ class ButtonDialog(Adw.Dialog):
         self._update_selection_checks()
 
     def _update_selection_checks(self) -> None:
+        current_keys = game_catalog.mapping_keys(self._action_type, self._mapping)
         row = self.listbox.get_first_child()
         while row is not None:
             nxt = row.get_next_sibling()
             if isinstance(row, ButtonRow):
-                current = (
-                    row._action_type == self._action_type
-                    and row._value == self._mapping
-                )
+                if row._game_action is not None:
+                    current = (
+                        current_keys is not None
+                        and current_keys == row._game_action.macro_keys
+                    )
+                else:
+                    current = (
+                        row._action_type == self._action_type
+                        and row._value == self._mapping
+                    )
                 row.check_icon.set_visible(current)
             row = nxt
         if self.keystroke_check is not None:
@@ -310,6 +341,11 @@ class ButtonDialog(Adw.Dialog):
         self.label_preview.set_label(current_macro)
 
     def _on_macro_set(self, macro: RatbagdMacro) -> None:
+        self._apply_macro_mapping(macro)
+        self.stack.set_visible_child_name("overview")
+        self._release_grab()
+
+    def _apply_macro_mapping(self, macro: RatbagdMacro) -> None:
         keys = list(macro.keys)
         is_plain_key_tap = (
             len(keys) == 2
@@ -335,8 +371,6 @@ class ButtonDialog(Adw.Dialog):
             else:
                 self._mapping = macro
         self._update_selection_checks()
-        self.stack.set_visible_child_name("overview")
-        self._release_grab()
 
     def _on_row_activated(self, _listbox: Gtk.ListBox, row: ButtonRow) -> None:
         if row == self.row_keystroke:
@@ -344,6 +378,11 @@ class ButtonDialog(Adw.Dialog):
             self.stack.set_visible_child_name("capture")
             self.label_preview.set_can_focus(True)
             self.label_preview.grab_focus()
+        elif row._game_action is not None:
+            macro = RatbagdMacro()
+            for ktype, kval in row._game_action.macro_keys:
+                macro.append(ktype, kval)
+            self._apply_macro_mapping(macro)
         else:
             self._action_type = row._action_type
             self._mapping = row._value

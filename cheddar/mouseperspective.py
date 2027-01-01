@@ -5,6 +5,7 @@ from gettext import gettext as _
 from typing import Optional
 
 from . import autopilot_profiles as ap
+from . import ghub_import
 from .autopilotpage import AutoPilotPage
 from .buttonspage import ButtonsPage
 from .profilerow import ProfileRow
@@ -29,17 +30,36 @@ class UserProfileRow(Gtk.ListBoxRow):
 
     title: Gtk.Label = Gtk.Template.Child()  # type: ignore
     edit_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    duplicate_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    export_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
     delete_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
 
-    def __init__(self, name: str, on_delete, on_rename=None) -> None:
+    def __init__(
+        self,
+        name: str,
+        on_delete,
+        on_rename=None,
+        on_duplicate=None,
+        on_export=None,
+    ) -> None:
         super().__init__()
         self.sw_name = name
         self.title.set_text(name)
         self.title.set_tooltip_text(name)
         self.edit_button.connect("clicked", lambda _b: on_rename(name))
         self.delete_button.connect("clicked", lambda _b: on_delete(name))
+        self.duplicate_button.connect(
+            "clicked", lambda _b: on_duplicate(name) if on_duplicate else None
+        )
+        self.export_button.connect(
+            "clicked", lambda _b: on_export(name) if on_export else None
+        )
         if on_rename is None:
             self.edit_button.set_visible(False)
+        if on_duplicate is None:
+            self.duplicate_button.set_visible(False)
+        if on_export is None:
+            self.export_button.set_visible(False)
         self.set_activatable(True)
 
     @GObject.Property
@@ -61,6 +81,9 @@ class MousePerspective(Gtk.Box):
     popover_profiles: Gtk.Popover = Gtk.Template.Child()  # type: ignore
     listbox_profiles: Gtk.ListBox = Gtk.Template.Child()  # type: ignore
     add_profile_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    restore_backup_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    import_profile_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    import_ghub_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -80,6 +103,13 @@ class MousePerspective(Gtk.Box):
         self.listbox_profiles.connect("row-activated", self._on_profile_row_activated)
         self.listbox_profiles.set_activate_on_single_click(True)
         self.add_profile_button.connect("clicked", self._on_add_profile_button_clicked)
+        self.restore_backup_button.connect(
+            "clicked", self._on_restore_backup_clicked
+        )
+        self.import_profile_button.connect(
+            "clicked", self._on_import_profile_clicked
+        )
+        self.import_ghub_button.connect("clicked", self._on_import_ghub_clicked)
         self.top_stack.connect("notify::visible-child-name", self._on_top_level_tab_changed)
 
     def setup_header(self, window) -> None:
@@ -241,8 +271,15 @@ class MousePerspective(Gtk.Box):
                 self.listbox_profiles.remove(row)
         for name in self._autopilot_page.user_profile_names():
             self.listbox_profiles.append(
-                UserProfileRow(name, self._delete_user_profile, self._rename_user_profile)
+                UserProfileRow(
+                    name,
+                    self._delete_user_profile,
+                    self._rename_user_profile,
+                    self._duplicate_user_profile,
+                    self._export_user_profile,
+                )
             )
+        self._update_backup_restore_button()
 
     def _rename_user_profile(self, old_name: str) -> None:
         def _done(new_name):
@@ -261,6 +298,161 @@ class MousePerspective(Gtk.Box):
             old_name,
             _done,
         )
+
+    def _duplicate_user_profile(self, name: str) -> None:
+        if self._autopilot_page is not None:
+            new_name = self._autopilot_page.duplicate_user_profile(name)
+        else:
+            new_name = ap.duplicate_profile(name)
+        if new_name:
+            self._refresh_user_profile_rows()
+
+    def _show_alert(self, title: str, body: str) -> None:
+        dlg = Adw.AlertDialog.new(title, body)
+        dlg.add_response("ok", _("OK"))
+        dlg.set_close_response("ok")
+        dlg.present(self.get_root())
+
+    def _export_user_profile(self, name: str) -> None:
+        data = ap.load_store().get(name)
+        if data is None:
+            return
+        try:
+            text = ap.serialize_profile_export(name, data)
+        except ValueError as e:
+            self._show_alert(_("Export failed"), str(e))
+            return
+        dialog = Gtk.FileDialog()
+        dialog.set_title(_("Export profile"))
+        dialog.set_initial_name(f"{name}.json")
+
+        def _done(dlg, result):
+            try:
+                file = dlg.save_finish(result)
+            except GLib.Error:
+                return
+            path = file.get_path() if file is not None else None
+            if not path:
+                self._show_alert(
+                    _("Export failed"), _("Could not write the selected file.")
+                )
+                return
+            try:
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(text)
+            except OSError as e:
+                self._show_alert(_("Export failed"), str(e))
+
+        dialog.save(self.get_root(), None, _done)
+
+    def _on_import_profile_clicked(self, *_args) -> None:
+        dialog = Gtk.FileDialog()
+        dialog.set_title(_("Import profile"))
+
+        def _done(dlg, result):
+            try:
+                file = dlg.open_finish(result)
+            except GLib.Error:
+                return
+            path = file.get_path() if file is not None else None
+            if not path:
+                return
+            try:
+                with open(path, encoding="utf-8") as f:
+                    suggested, data = ap.parse_profile_export(f.read())
+                if self._autopilot_page is not None:
+                    new_name = self._autopilot_page.import_user_profile(
+                        suggested, data
+                    )
+                else:
+                    new_name = ap.add_imported_profile(
+                        suggested, data, device=self._device
+                    )
+                self._refresh_user_profile_rows()
+                if self._autopilot_page is not None:
+                    self._autopilot_page.refresh_rules()
+            except (OSError, ValueError) as e:
+                self._show_alert(_("Import failed"), str(e))
+
+        dialog.open(self.get_root(), None, _done)
+
+    def _on_import_ghub_clicked(self, *_args) -> None:
+        if self._device is None or self._device.active_profile is None:
+            return
+        dialog = Gtk.FileDialog()
+        dialog.set_title(_("Import G HUB profiles"))
+
+        def _done(dlg, result):
+            try:
+                file = dlg.open_finish(result)
+            except GLib.Error:
+                return
+            path = file.get_path() if file is not None else None
+            if not path:
+                return
+            active = self._device.active_profile
+            try:
+                base = ap.capture_profile(active)
+                imported, warnings = ghub_import.read_ghub_profiles(
+                    path, base, active
+                )
+                names = []
+                for profile in imported:
+                    names.append(
+                        ap.add_imported_profile(
+                            profile.name, profile.data, device=self._device
+                        )
+                    )
+                if self._autopilot_page is not None:
+                    self._autopilot_page.refresh_rules()
+                self._refresh_user_profile_rows()
+                lines = [
+                    _("Imported {} profile(s): {}").format(
+                        len(names), ", ".join(names)
+                    )
+                ] if names else [_("No importable profiles were found.")]
+                if warnings:
+                    shown = warnings[:8]
+                    lines.append(_("Warnings:"))
+                    lines.extend(f"• {w}" for w in shown)
+                    if len(warnings) > len(shown):
+                        lines.append(
+                            _("… and {} more").format(len(warnings) - len(shown))
+                        )
+                self._show_alert(_("Import G HUB profiles"), "\n".join(lines))
+            except (OSError, ValueError) as e:
+                self._show_alert(_("Import failed"), str(e))
+
+        dialog.open(self.get_root(), None, _done)
+
+    def _update_backup_restore_button(self) -> None:
+        try:
+            page = self._autopilot_page
+            device = self._device
+            if page is None or device is None:
+                self.restore_backup_button.set_visible(False)
+                return
+            slot = page.scratch_slot
+            self.restore_backup_button.set_visible(
+                ap.load_onboard_backup(device, slot) is not None
+            )
+        except Exception:
+            self.restore_backup_button.set_visible(False)
+
+    def _on_restore_backup_clicked(self, *_args) -> None:
+        if self._device is None or self._autopilot_page is None:
+            return
+        slot = self._autopilot_page.scratch_slot
+        try:
+            ap.restore_onboard_backup(self._device, slot)
+            self._editing_sw_profile = None
+            active = self._device.active_profile
+            if active is not None:
+                self._set_profile(active)
+            self._refresh_user_profile_rows()
+            self.popover_profiles.popdown()
+        except Exception as e:
+            self._show_alert(_("Restore failed"), str(e))
 
     def _select_profile_row_label(self, label: str) -> None:
         for row in iter_children(self.listbox_profiles):
@@ -312,13 +504,22 @@ class MousePerspective(Gtk.Box):
         for child in list(iter_children(self._config_stack)):
             self._config_stack.remove(child)
 
+        sw_profile_name = self._sw_profile_name_for(profile)
         if profile.buttons or profile.resolutions:
             self._config_stack.add_titled_with_icon(
-                ButtonsPage(self._device, profile), "buttons", _("Controls"), "input-gaming-symbolic"
+                ButtonsPage(
+                    self._device, profile, sw_profile_name=sw_profile_name
+                ),
+                "buttons",
+                _("Controls"),
+                "input-gaming-symbolic",
             )
         if profile.leds:
             self._config_stack.add_titled_with_icon(
-                LedsPage(self._device, profile), "leds", _("LEDs"), "display-brightness-symbolic"
+                LedsPage(self._device, profile, sw_profile_name=sw_profile_name),
+                "leds",
+                _("LEDs"),
+                "display-brightness-symbolic",
             )
         are_report_rates_supported = (
             profile.report_rate != 0 and len(profile.report_rates) != 0
@@ -329,7 +530,12 @@ class MousePerspective(Gtk.Box):
             or are_report_rates_supported
         ):
             self._config_stack.add_titled_with_icon(
-                AdvancedPage(self._device, profile), "advanced", _("Advanced"), "preferences-system-symbolic"
+                AdvancedPage(
+                    self._device, profile, sw_profile_name=sw_profile_name
+                ),
+                "advanced",
+                _("Advanced"),
+                "preferences-system-symbolic",
             )
 
         if visible_child_name:
@@ -339,6 +545,15 @@ class MousePerspective(Gtk.Box):
                     break
 
         self._on_profile_notify_dirty(profile, None)
+        self._update_backup_restore_button()
+
+    def _sw_profile_name_for(self, profile) -> Optional[str]:
+        page = self._autopilot_page
+        if page is None or self._device is None or profile is None:
+            return None
+        if profile.index != page.scratch_slot:
+            return None
+        return self._editing_sw_profile or page.current_user_profile
 
     def _hide_notification_error(self) -> None:
         if self._notification_error_timeout_id != 0:

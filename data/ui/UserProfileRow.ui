@@ -39,6 +39,26 @@
           </object>
         </child>
         <child>
+          <object class="GtkButton" id="duplicate_button">
+            <property name="icon-name">edit-copy-symbolic</property>
+            <property name="tooltip-text" translatable="yes">Duplicate this profile</property>
+            <property name="valign">center</property>
+            <style>
+              <class name="flat"/>
+            </style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkButton" id="export_button">
+            <property name="icon-name">document-save-symbolic</property>
+            <property name="tooltip-text" translatable="yes">Export this profile</property>
+            <property name="valign">center</property>
+            <style>
+              <class name="flat"/>
+            </style>
+          </object>
+        </child>
+        <child>
           <object class="GtkButton" id="delete_button">
             <property name="icon-name">user-trash-symbolic</property>
             <property name="tooltip-text" translatable="yes">Delete this profile</property>

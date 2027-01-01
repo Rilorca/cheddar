@@ -5,6 +5,7 @@ import sys
 from typing import Optional
 import gi
 
+from . import autopilot_profiles as ap
 from .mousemap import MouseMap
 from .ratbagd import RatbagdDevice, RatbagdProfile
 from .util.gobject import connect_signal_with_weak_ref
@@ -26,15 +27,29 @@ class AdvancedPage(Gtk.Box):
     rate_row: Adw.ActionRow = Gtk.Template.Child()  # type: ignore
     rate_group: Adw.ToggleGroup = Gtk.Template.Child()  # type: ignore
     btn_reset_advanced: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    btn_lock_rate: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
 
     _RATES = (125, 250, 500, 1000)
 
     def __init__(
-        self, device: RatbagdDevice, profile: RatbagdProfile, *args, **kwargs
+        self,
+        device: RatbagdDevice,
+        profile: RatbagdProfile,
+        *args,
+        sw_profile_name: Optional[str] = None,
+        **kwargs,
     ) -> None:
         super().__init__(*args, **kwargs)
 
         self._profile = profile
+        self._sw_profile_name = sw_profile_name
+        locks = ap.get_profile_locks(sw_profile_name)
+        self.btn_lock_rate.set_active(locks.get("rate", False))
+        if sw_profile_name:
+            self.btn_lock_rate.set_visible(True)
+            self.btn_lock_rate.connect("toggled", self._on_lock_toggled)
+        else:
+            self.btn_lock_rate.set_visible(False)
         self._mousemap = MouseMap("#Buttons", device, spacing=20, border_width=20)
         self.mousemap_box.append(self._mousemap)
 
@@ -92,6 +107,12 @@ class AdvancedPage(Gtk.Box):
         self._update_widget_angle_snapping()
 
         self.btn_reset_advanced.connect("clicked", self._on_reset_clicked)
+
+    def _on_lock_toggled(self, button: Gtk.ToggleButton) -> None:
+        if self._sw_profile_name:
+            ap.set_profile_lock(
+                self._sw_profile_name, "rate", button.get_active()
+            )
 
     def _on_reset_clicked(self, _button: Gtk.Button) -> None:
         profile = self._profile

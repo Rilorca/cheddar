@@ -1697,6 +1697,52 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
         finally:
             page.unparent()
 
+    def test_buttons_page_locks_persist_for_software_profile(self):
+        """Per-profile section locks are shown for software profiles and saved."""
+        self._ensure_gresource_registered()
+        from cheddar.buttonspage import ButtonsPage
+        from cheddar import autopilot_profiles as ap_mod
+
+        prof = self._make_profile(0, active_res=0, is_active=True)
+        prof._leds = [
+            MockRatbagdLed(
+                0, mode=RatbagdLed.Mode.ON, color=(1, 2, 3), brightness=100
+            )
+        ]
+        dev = self._make_device([prof])
+        with tempfile.TemporaryDirectory() as tmpdir:
+            patches = self._patched_state(tmpdir)
+            for patcher in patches:
+                patcher.start()
+            try:
+                ap_mod.save_store({"Game": ap_mod.capture_profile(prof)})
+                ap_mod.set_profile_lock("Game", "buttons", True)
+                page = ButtonsPage(dev, prof, sw_profile_name="Game")
+                try:
+                    self.assertTrue(page.locks_box.get_visible())
+                    self.assertTrue(page.btn_lock_buttons.get_active())
+                    self.assertFalse(page.btn_lock_dpi.get_active())
+                    page.btn_lock_dpi.set_active(True)
+                    self.assertEqual(
+                        ap_mod.get_profile_locks("Game"),
+                        {"buttons": True, "dpi": True},
+                    )
+                    page.btn_lock_buttons.set_active(False)
+                    self.assertEqual(
+                        ap_mod.get_profile_locks("Game"), {"dpi": True}
+                    )
+                finally:
+                    page.unparent()
+                # Without a software profile context locks stay hidden.
+                plain = ButtonsPage(dev, prof)
+                try:
+                    self.assertFalse(plain.locks_box.get_visible())
+                finally:
+                    plain.unparent()
+            finally:
+                for patcher in patches:
+                    patcher.stop()
+
     def test_mouse_setup_has_no_separate_resolutions_page(self):
         """Config stack exposes buttons, leds and advanced without resolutions."""
         self._ensure_gresource_registered()

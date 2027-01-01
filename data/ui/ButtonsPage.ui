@@ -84,6 +84,32 @@
             </style>
           </object>
         </child>
+        <child>
+          <object class="GtkBox" id="locks_box">
+            <property name="orientation">horizontal</property>
+            <property name="spacing">4</property>
+            <property name="valign">center</property>
+            <property name="visible">False</property>
+            <child>
+              <object class="GtkToggleButton" id="btn_lock_buttons">
+                <property name="icon-name">changes-prevent-symbolic</property>
+                <property name="tooltip-text" translatable="yes">Lock button mappings for this profile</property>
+                <style>
+                  <class name="flat"/>
+                </style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkToggleButton" id="btn_lock_dpi">
+                <property name="icon-name">changes-prevent-symbolic</property>
+                <property name="tooltip-text" translatable="yes">Lock DPI stages for this profile</property>
+                <style>
+                  <class name="flat"/>
+                </style>
+              </object>
+            </child>
+          </object>
+        </child>
       </object>
     </child>
   </template>

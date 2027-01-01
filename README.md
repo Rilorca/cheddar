@@ -56,6 +56,10 @@ On Windows, Logitech G HUB automatically detects when you launch a game and reco
 - **Focus-Aware (Alt-Tab Follows You):** When running multiple games or alt-tabbing to your browser, Cheddar instantly gives priority to the focused window.
 - **Full Wine / Proton / UMU & Native Support:** Seamlessly detects Windows games running under Proton/Wine (including Battle.net, Steam, Lutris, Heroic, and Faugus Launcher), not just native Linux executables.
 - **Automated Game Library Indexing:** The rule editor automatically scans and displays your installed games with high-resolution artwork—no guesswork or manual binary paths required.
+- **Game Action Catalog:** Fetches Logitech G HUB's public game command catalog at runtime (cached locally, never bundled) so game profiles offer named actions like **Jump** or **Reload** instead of raw keystrokes.
+- **Profile Locks:** Lock DPI, LEDs, buttons or report rate on software profiles so game profiles can share a base setup and only override what matters.
+- **Profile Portability:** Duplicate, export and import profiles as JSON, or import existing profiles from a Logitech G HUB `settings.db`.
+- **Safe Onboard Writes:** Automatically backs up the scratch-slot profile before overwriting it, can restore it from backup, and refuses profiles that would leave the mouse without a primary click.
 - **System Tray (StatusNotifierItem):** Clean, native system tray with:
   - `Abrir Cheddar` (opens the configuration GUI)
   - `Cerrar Cheddar` (closes the app and daemon)
@@ -63,6 +67,8 @@ On Windows, Logitech G HUB automatically detects when you launch a game and reco
   - Real-time active DPI display (synchronized with mouse hardware buttons)
 - **Adaptive Symbolic Icon:** Includes a 3D perspective symbolic vector icon that automatically respects system dark and light modes.
 - **Unlimited Software Profiles:** Store hundreds of named profiles on your disk; Cheddar uses an onboard scratch slot to flash them to the mouse seamlessly.
+
+> The game action catalog is downloaded from Logitech's public CDN and cached locally in the user data directory; Logitech catalog files and artwork are not part of Cheddar's source tree or Flatpak bundle.
 
 ---
 

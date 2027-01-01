@@ -13,29 +13,45 @@
       </object>
     </child>
     <child>
-      <object class="GtkButton" id="btn_reset_leds">
+      <object class="GtkBox">
         <property name="halign">center</property>
         <property name="margin-bottom">12</property>
-        <property name="tooltip-text" translatable="yes">Reset LEDs to default mode</property>
+        <property name="orientation">horizontal</property>
+        <property name="spacing">6</property>
         <child>
-          <object class="GtkBox">
-            <property name="orientation">horizontal</property>
-            <property name="spacing">6</property>
+          <object class="GtkButton" id="btn_reset_leds">
+            <property name="tooltip-text" translatable="yes">Reset LEDs to default mode</property>
             <child>
-              <object class="GtkImage">
-                <property name="icon-name">edit-undo-symbolic</property>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">6</property>
+                <child>
+                  <object class="GtkImage">
+                    <property name="icon-name">edit-undo-symbolic</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label" translatable="yes">Reset to defaults</property>
+                  </object>
+                </child>
               </object>
             </child>
-            <child>
-              <object class="GtkLabel">
-                <property name="label" translatable="yes">Reset to defaults</property>
-              </object>
-            </child>
+            <style>
+              <class name="flat"/>
+            </style>
           </object>
         </child>
-        <style>
-          <class name="flat"/>
-        </style>
+        <child>
+          <object class="GtkToggleButton" id="btn_lock_leds">
+            <property name="icon-name">changes-prevent-symbolic</property>
+            <property name="tooltip-text" translatable="yes">Lock LED settings for this profile</property>
+            <property name="visible">False</property>
+            <style>
+              <class name="flat"/>
+            </style>
+          </object>
+        </child>
       </object>
     </child>
   </template>

@@ -347,9 +347,24 @@ class AutoPilotPage(Adw.PreferencesPage):
 
     def save_active_as_user_profile(self, name: str) -> None:
         store = ap.load_store()
-        store[name] = ap.capture_profile(self._device.active_profile)
+        store[name] = ap.capture_profile_for_store(
+            self._device.active_profile, store.get(name)
+        )
         ap.save_store(store)
         self._refresh_rules()
+
+    def duplicate_user_profile(self, name: str) -> Optional[str]:
+        new_name = ap.duplicate_profile(name)
+        if new_name:
+            self._refresh_rules()
+        return new_name
+
+    def import_user_profile(self, suggested_name: str, data: Dict) -> str:
+        new_name = ap.add_imported_profile(
+            suggested_name, data, device=self._device
+        )
+        self._refresh_rules()
+        return new_name
 
     def save_current_setup_dialog(self, parent, on_saved=None) -> None:
         """Prompt for a name and save current mouse setup asynchronously."""
@@ -361,7 +376,7 @@ class AutoPilotPage(Adw.PreferencesPage):
                     on_saved(None)
                 return
             store = ap.load_store()
-            store[name] = ap.capture_profile(active)
+            store[name] = ap.capture_profile_for_store(active, store.get(name))
             ap.save_store(store)
             self.load_user_profile(name)
             self._refresh_rules()

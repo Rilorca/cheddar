@@ -96,6 +96,82 @@
             </style>
           </object>
         </child>
+        <child>
+          <object class="GtkButton" id="restore_backup_button">
+            <property name="halign">center</property>
+            <property name="tooltip-text" translatable="yes">Restore the original scratch-slot profile from backup</property>
+            <property name="visible">False</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">6</property>
+                <child>
+                  <object class="GtkImage">
+                    <property name="icon-name">document-revert-symbolic</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label" translatable="yes">Restore onboard backup</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <style>
+              <class name="flat"/>
+            </style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkButton" id="import_profile_button">
+            <property name="halign">center</property>
+            <property name="tooltip-text" translatable="yes">Import a Cheddar profile JSON file</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">6</property>
+                <child>
+                  <object class="GtkImage">
+                    <property name="icon-name">document-open-symbolic</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label" translatable="yes">Import profile…</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <style>
+              <class name="flat"/>
+            </style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkButton" id="import_ghub_button">
+            <property name="halign">center</property>
+            <property name="tooltip-text" translatable="yes">Import profiles from a Logitech G HUB settings.db file</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">6</property>
+                <child>
+                  <object class="GtkImage">
+                    <property name="icon-name">document-open-symbolic</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label" translatable="yes">Import G HUB profiles…</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <style>
+              <class name="flat"/>
+            </style>
+          </object>
+        </child>
       </object>
     </child>
     <style>

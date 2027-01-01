@@ -5,6 +5,7 @@ from gettext import gettext as _
 from typing import Optional
 
 from . import autopilot_config as cfg
+from . import game_catalog
 from . import autopilot_profiles as ap
 from .autopilot_service import is_daemon_service_active, ensure_daemon_service_running
 from .autopilot_watcher import AutoPilotWatcher, RuleTarget
@@ -53,6 +54,7 @@ class Application(Adw.Application):
     def do_startup(self) -> None:
         """Called once when application first starts."""
         Adw.Application.do_startup(self)
+        game_catalog.start()
         self._build_app_menu()
 
         # Native Rust daemon provides background AutoPilot & system tray.

@@ -3,6 +3,8 @@
 from gettext import gettext as _
 from typing import Optional
 
+from . import autopilot_profiles as ap
+from . import game_catalog
 from .buttondialog import ButtonDialog
 from .keyhumanize import friendly_key, humanize_macro
 from .mousemap import MouseMap
@@ -34,14 +36,37 @@ class ButtonsPage(Gtk.Box):
     mousemap_box: Gtk.Box = Gtk.Template.Child()  # type: ignore
     resolutions_box: Gtk.Box = Gtk.Template.Child()  # type: ignore
     btn_reset_buttons: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    locks_box: Gtk.Box = Gtk.Template.Child()  # type: ignore
+    btn_lock_buttons: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
+    btn_lock_dpi: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
 
     def __init__(
-        self, ratbagd_device: RatbagdDevice, profile: RatbagdProfile, *args, **kwargs
+        self,
+        ratbagd_device: RatbagdDevice,
+        profile: RatbagdProfile,
+        *args,
+        sw_profile_name: Optional[str] = None,
+        **kwargs,
     ) -> None:
         super().__init__(*args, **kwargs)
 
         self._device = ratbagd_device
         self._profile = profile
+        self._sw_profile_name = sw_profile_name
+        locks = ap.get_profile_locks(sw_profile_name)
+        self.btn_lock_buttons.set_active(locks.get("buttons", False))
+        self.btn_lock_dpi.set_active(locks.get("dpi", False))
+        if sw_profile_name:
+            self.locks_box.set_visible(True)
+            self.btn_lock_buttons.connect(
+                "toggled", self._on_lock_toggled, "buttons"
+            )
+            self.btn_lock_dpi.connect("toggled", self._on_lock_toggled, "dpi")
+        else:
+            self.locks_box.set_visible(False)
+        self._game_action_groups = game_catalog.actions_for_profile(
+            profile, ratbagd_device, sw_profile_name=sw_profile_name
+        )
 
         self._mousemap = MouseMap("#Buttons", self._device, spacing=20, border_width=20)
         self._mousemap.set_hexpand(True)
@@ -137,6 +162,12 @@ class ButtonsPage(Gtk.Box):
             widget.set_visible(gshift)
         self._mousemap.queue_resize()
 
+    def _on_lock_toggled(self, button: Gtk.ToggleButton, section: str) -> None:
+        if self._sw_profile_name:
+            ap.set_profile_lock(
+                self._sw_profile_name, section, button.get_active()
+            )
+
     def _on_reset_clicked(self, _btn: Gtk.Button) -> None:
         for button in self._profile.buttons:
             button.mapping = button.index + 1
@@ -156,9 +187,17 @@ class ButtonsPage(Gtk.Box):
         elif action_type == RatbagdButton.ActionType.SPECIAL:
             label = _(RatbagdButton.SPECIAL_DESCRIPTION[ratbagd_button.special])
         elif action_type == RatbagdButton.ActionType.MACRO:
-            label = humanize_macro(ratbagd_button.macro)
+            macro = ratbagd_button.macro
+            action_name = game_catalog.action_name_for_mapping(
+                self._game_action_groups, action_type, macro
+            )
+            label = _(action_name) if action_name else humanize_macro(macro)
         elif action_type == RatbagdButton.ActionType.KEY:
-            label = friendly_key(ratbagd_button.key)
+            key = ratbagd_button.key
+            action_name = game_catalog.action_name_for_mapping(
+                self._game_action_groups, action_type, key
+            )
+            label = _(action_name) if action_name else friendly_key(key)
         elif action_type == RatbagdButton.ActionType.NONE:
             label = _("Disabled")
         else:
@@ -176,6 +215,7 @@ class ButtonsPage(Gtk.Box):
             device_type,
             title=_("Configure button {}").format(ratbagd_button.index),
             transient_for=self.get_root() if isinstance(self.get_root(), Gtk.Window) else None,
+            game_action_groups=self._game_action_groups,
         )
         dialog.connect("response", self._on_dialog_response, ratbagd_button)
         dialog.present()

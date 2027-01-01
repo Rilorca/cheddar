@@ -769,6 +769,138 @@ msgstr "Efectuar los cambios en el dispositivo"
 msgid "Main menu"
 msgstr "Menú principal"
 
+msgid "Duplicate this profile"
+msgstr "Duplicar este perfil"
+
+msgid "Export this profile"
+msgstr "Exportar este perfil"
+
+msgid "Lock button mappings for this profile"
+msgstr "Bloquear los botones de este perfil"
+
+msgid "Lock DPI stages for this profile"
+msgstr "Bloquear las etapas de DPI de este perfil"
+
+msgid "Lock LED settings for this profile"
+msgstr "Bloquear los LEDs de este perfil"
+
+msgid "Lock report rate for this profile"
+msgstr "Bloquear la tasa de informe de este perfil"
+
+msgid "Restore the original scratch-slot profile from backup"
+msgstr "Restaurar desde la copia de seguridad el perfil original del slot temporal"
+
+msgid "Restore onboard backup"
+msgstr "Restaurar copia del ratón"
+
+msgid "Import a Cheddar profile JSON file"
+msgstr "Importar un archivo JSON de perfil de Cheddar"
+
+msgid "Import profile…"
+msgstr "Importar perfil…"
+
+msgid "Import profiles from a Logitech G HUB settings.db file"
+msgstr "Importar perfiles desde un archivo settings.db de Logitech G HUB"
+
+msgid "Import G HUB profiles…"
+msgstr "Importar perfiles de G HUB…"
+
+msgid "OK"
+msgstr "Aceptar"
+
+msgid "Export profile"
+msgstr "Exportar perfil"
+
+msgid "Export failed"
+msgstr "Error al exportar"
+
+msgid "Could not write the selected file."
+msgstr "No se pudo escribir el archivo seleccionado."
+
+msgid "Import profile"
+msgstr "Importar perfil"
+
+msgid "Import failed"
+msgstr "Error al importar"
+
+msgid "Import G HUB profiles"
+msgstr "Importar perfiles de G HUB"
+
+msgid "Imported {} profile(s): {}"
+msgstr "Se importaron {} perfil(es): {}"
+
+msgid "No importable profiles were found."
+msgstr "No se encontraron perfiles importables."
+
+msgid "Warnings:"
+msgstr "Avisos:"
+
+msgid "… and {} more"
+msgstr "… y {} más"
+
+msgid "Restore failed"
+msgstr "Error al restaurar"
+
+msgid "Left"
+msgstr "Izquierda"
+
+msgid "Right"
+msgstr "Derecha"
+
+msgid "Crouch"
+msgstr "Agacharse"
+
+msgid "Jump"
+msgstr "Saltar"
+
+msgid "Ability 1"
+msgstr "Habilidad 1"
+
+msgid "Ability 2"
+msgstr "Habilidad 2"
+
+msgid "Ability 3"
+msgstr "Habilidad 3"
+
+msgid "Interact"
+msgstr "Interactuar"
+
+msgid "Equip Weapon 1"
+msgstr "Equipar arma 1"
+
+msgid "Equip Weapon 2"
+msgstr "Equipar arma 2"
+
+msgid "Quick Melee"
+msgstr "Cuerpo a cuerpo rápido"
+
+msgid "Reload"
+msgstr "Recargar"
+
+msgid "Hide Chat"
+msgstr "Ocultar chat"
+
+msgid "Open Chat"
+msgstr "Abrir chat"
+
+msgid "Scoreboard"
+msgstr "Tabla de puntuación"
+
+msgid "Social Menu"
+msgstr "Menú social"
+
+msgid "Take Screenshot"
+msgstr "Capturar pantalla"
+
+msgid "Toggle FPS Display"
+msgstr "Mostrar/ocultar FPS"
+
+msgid "Toggle Netgraph"
+msgstr "Mostrar/ocultar gráfico de red"
+
+msgid "Toggle UI"
+msgstr "Mostrar/ocultar interfaz"
+
 #~ msgid "Piper"
 #~ msgstr "Piper"
 
