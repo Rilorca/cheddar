@@ -46,14 +46,26 @@ def _css_text(
     blur=DEFAULT_BLUR,
 ) -> str:
     opacity = 1.0 - normalize_transparency(transparency) / 100.0
-    header_opacity = min(1.0, opacity + 0.07)
+    # Content stays readable at maximum glass transparency, like Darkly.
+    header_opacity = min(1.0, max(0.45, opacity + 0.20))
+    surface_opacity = min(1.0, max(0.72, opacity + 0.40))
     css = f"""
 window.cheddar-glass {{
   background-color: alpha(@window_bg_color, {opacity:.2f});
 }}
-window.cheddar-glass .toolbar-view,
 window.cheddar-glass headerbar {{
   background-color: alpha(@window_bg_color, {header_opacity:.2f});
+}}
+window.cheddar-glass list.boxed-list,
+window.cheddar-glass list.content,
+window.cheddar-glass .card {{
+  background-color: alpha(@view_bg_color, {surface_opacity:.2f});
+  box-shadow: 0 0 0 1px alpha(white, 0.08), 0 1px 3px 1px alpha(black, 0.20);
+}}
+@media (prefers-color-scheme: dark) {{
+  window.cheddar-glass label {{
+    text-shadow: 0 1px 2px alpha(black, 0.45);
+  }}
 }}
 """
     blur_px = normalize_blur(blur)

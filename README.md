@@ -60,7 +60,7 @@ On Windows, Logitech G HUB automatically detects when you launch a game and reco
 - **Profile Locks:** Lock DPI, LEDs, buttons or report rate on software profiles so game profiles can share a base setup and only override what matters.
 - **Profile Portability:** Duplicate, export and import profiles as JSON, or import existing profiles from a Logitech G HUB `settings.db`.
 - **Safe Onboard Writes:** Automatically backs up the scratch-slot profile before overwriting it, can restore it from backup, and refuses profiles that would leave the mouse without a primary click.
-- **Optional Frosted Glass Appearance:** Toggle a translucent window style with adjustable transparency and background blur sliders on compositors that support it (GTK 4.24+ and `ext-background-effect-v1`, e.g. KDE Plasma 6.8+).
+- **Optional Frosted Glass Appearance:** Toggle a translucent window style with adjustable transparency and background blur sliders on compositors that support it (GTK 4.24+ and `ext-background-effect-v1`, e.g. KDE Plasma 6.8+). Dark translucent cards, a glass header and subtle text shadows keep content readable at high transparency, matching a KDE Darkly / Better Blur DX look.
 - **System Tray (StatusNotifierItem):** Clean, native system tray with:
   - `Abrir Cheddar` (opens the configuration GUI)
   - `Cerrar Cheddar` (closes the app and daemon)

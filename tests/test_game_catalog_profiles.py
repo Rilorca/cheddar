@@ -944,7 +944,9 @@ class TestAppearance(unittest.TestCase):
         css = appearance._css_text()
         self.assertIn("window.cheddar-glass", css)
         self.assertIn("alpha(@window_bg_color, 0.35)", css)
-        self.assertIn("alpha(@window_bg_color, 0.42)", css)
+        self.assertIn("alpha(@window_bg_color, 0.55)", css)
+        self.assertIn("alpha(@view_bg_color, 0.75)", css)
+        self.assertIn("text-shadow", css)
         self.assertEqual("backdrop-filter" in css, appearance.supports_backdrop_blur())
         window = Gtk.Window()
         try:
@@ -960,11 +962,13 @@ class TestAppearance(unittest.TestCase):
 
         css = appearance._css_text(transparency=85, blur=0)
         self.assertIn("alpha(@window_bg_color, 0.15)", css)
-        self.assertIn("alpha(@window_bg_color, 0.22)", css)
+        self.assertIn("alpha(@window_bg_color, 0.45)", css)
+        self.assertIn("alpha(@view_bg_color, 0.72)", css)
         self.assertNotIn("backdrop-filter", css)
 
         css = appearance._css_text(transparency=0, blur=64)
         self.assertIn("alpha(@window_bg_color, 1.00)", css)
+        self.assertIn("alpha(@view_bg_color, 1.00)", css)
         if appearance.supports_backdrop_blur():
             self.assertIn("backdrop-filter: blur(64px)", css)
 
