@@ -29,6 +29,7 @@ class ButtonRow(Gtk.ListBoxRow):
 
     description_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
     detail_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
+    chevron_icon: Gtk.Image = Gtk.Template.Child()  # type: ignore
     check_icon: Gtk.Image = Gtk.Template.Child()  # type: ignore
 
     def __init__(
@@ -40,6 +41,7 @@ class ButtonRow(Gtk.ListBoxRow):
         *args,
         game_action=None,
         detail: str = "",
+        chevron_icon_name: str = "",
         **kwargs,
     ) -> None:
         super().__init__(*args, **kwargs)
@@ -51,7 +53,14 @@ class ButtonRow(Gtk.ListBoxRow):
         self.description_label.set_text(description)
         self.detail_label.set_text(detail)
         self.detail_label.set_visible(bool(detail))
+        if chevron_icon_name:
+            self.chevron_icon.set_from_icon_name(chevron_icon_name)
+            self.chevron_icon.set_visible(True)
         self.check_icon.set_visible(False)
+
+    def set_chevron_icon_name(self, name: str) -> None:
+        self.chevron_icon.set_from_icon_name(name)
+        self.chevron_icon.set_visible(True)
 
     @GObject.Property
     def description(self) -> str:
@@ -112,6 +121,9 @@ class ButtonDialog(Adw.Dialog):
             self.set_title(title)
 
         self._current_macro: Optional[RatbagdMacro] = None
+        self._game_group_row: Optional[ButtonRow] = None
+        self._game_action_rows: List[ButtonRow] = []
+        self._game_actions_collapsed = False
         self._button = ratbagd_button
         self._device_type = device_type
         self._action_type = self._button.action_type
@@ -135,7 +147,7 @@ class ButtonDialog(Adw.Dialog):
         self.row_keystroke.connect("clicked", self._on_custom_keystroke_clicked)
         self.radio_left_handed.connect("toggled", self._on_primary_mode_toggled)
         self.radio_right_handed.connect("toggled", self._on_primary_mode_toggled)
-        self.search_entry.connect("notify::text", lambda o, p: self.listbox.invalidate_filter())
+        self.search_entry.connect("notify::text", self._on_search_changed)
 
         key_ctrl = Gtk.EventControllerKey()
         key_ctrl.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
@@ -176,27 +188,65 @@ class ButtonDialog(Adw.Dialog):
             action in action_types
             for action in (RatbagdButton.ActionType.MACRO, RatbagdButton.ActionType.KEY)
         )
-        for game_name, actions in self._game_action_groups:
-            for action in actions:
-                section = game_name
-                if action.category:
-                    section = f"{game_name} · {_(action.category)}"
-                row = ButtonRow(
-                    _(action.name),
-                    section,
-                    RatbagdButton.ActionType.MACRO,
-                    None,
-                    game_action=action,
-                    detail=game_catalog.describe_keystrokes(action.keystrokes),
-                )
-                row.set_tooltip_text(game_catalog.format_keystrokes(action.keystrokes))
-                plain_key = len(action.macro_keys) == 2
-                row.set_sensitive(
-                    RatbagdButton.ActionType.MACRO in action_types
-                    or (RatbagdButton.ActionType.KEY in action_types and plain_key)
-                )
-                self.listbox.insert(row, i)
-                i += 1
+        game_groups = [
+            (game_name, list(actions))
+            for game_name, actions in self._game_action_groups
+            if actions
+        ]
+        if game_groups:
+            game_names = []
+            for game_name, _actions in game_groups:
+                if game_name and game_name not in game_names:
+                    game_names.append(game_name)
+            group_title = _("Game actions")
+            if game_names:
+                group_title = f"{group_title} · {', '.join(game_names)}"
+            group_row = ButtonRow(
+                group_title,
+                "",
+                RatbagdButton.ActionType.NONE,
+                None,
+                chevron_icon_name="pan-down-symbolic",
+            )
+            group_row._game_group_toggle = True
+            group_row.description_label.add_css_class("heading")
+            group_row.set_tooltip_text(_("Show or hide game actions"))
+            self._game_group_row = group_row
+            self.listbox.insert(group_row, i)
+            i += 1
+            single_game = len(game_names) <= 1
+            for game_name, actions in game_groups:
+                for action in actions:
+                    if action.category:
+                        section = (
+                            _(action.category)
+                            if single_game
+                            else f"{game_name} · {_(action.category)}"
+                        )
+                    else:
+                        section = "" if single_game else game_name
+                    row = ButtonRow(
+                        _(action.name),
+                        section,
+                        RatbagdButton.ActionType.MACRO,
+                        None,
+                        game_action=action,
+                        detail=game_catalog.describe_keystrokes(action.keystrokes),
+                    )
+                    row.set_tooltip_text(
+                        game_catalog.format_keystrokes(action.keystrokes)
+                    )
+                    plain_key = len(action.macro_keys) == 2
+                    row.set_sensitive(
+                        RatbagdButton.ActionType.MACRO in action_types
+                        or (
+                            RatbagdButton.ActionType.KEY in action_types
+                            and plain_key
+                        )
+                    )
+                    self._game_action_rows.append(row)
+                    self.listbox.insert(row, i)
+                    i += 1
         for button in buttons:
             key, name = self._get_button_name_and_description(button)
             row = ButtonRow(
@@ -241,17 +291,20 @@ class ButtonDialog(Adw.Dialog):
         while row is not None:
             nxt = row.get_next_sibling()
             if isinstance(row, ButtonRow):
-                if row._game_action is not None:
-                    current = (
-                        current_keys is not None
-                        and current_keys == row._game_action.macro_keys
-                    )
+                if getattr(row, "_game_group_toggle", False):
+                    row.check_icon.set_visible(False)
                 else:
-                    current = (
-                        row._action_type == self._action_type
-                        and row._value == self._mapping
-                    )
-                row.check_icon.set_visible(current)
+                    if row._game_action is not None:
+                        current = (
+                            current_keys is not None
+                            and current_keys == row._game_action.macro_keys
+                        )
+                    else:
+                        current = (
+                            row._action_type == self._action_type
+                            and row._value == self._mapping
+                        )
+                    row.check_icon.set_visible(current)
             row = nxt
         if self.keystroke_check is not None:
             is_key = self._action_type in (RatbagdButton.ActionType.MACRO, RatbagdButton.ActionType.KEY)
@@ -266,25 +319,78 @@ class ButtonDialog(Adw.Dialog):
         self._current_macro.connect("macro-set", self._on_macro_set)
         self._current_macro.connect("notify::keys", self._on_macro_updated)
 
-    def _listbox_header_func(self, row: ButtonRow, before: Optional[ButtonRow]) -> None:
-        add_header = True if before is None else row._section != before._section
+    def _previous_visible_row(self, row: Gtk.Widget) -> Optional[Gtk.Widget]:
+        is_searching = bool(self.search_entry.get_text().strip())
+        prev = row.get_prev_sibling()
+        while prev is not None:
+            if prev.get_visible() and not (
+                getattr(prev, "_game_action", None) is not None
+                and self._game_actions_collapsed
+                and not is_searching
+            ):
+                return prev
+            prev = prev.get_prev_sibling()
+        return None
 
-        if not add_header:
+    def _listbox_header_func(self, row: ButtonRow, _before=None) -> None:
+        if getattr(row, "_game_group_toggle", False):
+            row.set_header(None)
+            return
+        if (
+            getattr(row, "_game_action", None) is not None
+            and self._game_actions_collapsed
+            and not self.search_entry.get_text().strip()
+        ):
+            row.set_header(None)
+            return
+        prev = self._previous_visible_row(row)
+        add_header = True if prev is None else row._section != getattr(prev, "_section", None)
+        if not row._section or not add_header:
             row.set_header(None)
             return
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        box.set_margin_top(18 if before is not None else 6)
+        box.set_margin_top(18 if prev is not None else 6)
 
         label = Gtk.Label(label=row._section, xalign=0.0, margin_start=12)
         label.add_css_class("heading")
         box.append(label)
         row.set_header(box)
 
+    def _on_search_changed(self, *_args) -> None:
+        searching = bool(self.search_entry.get_text().strip())
+        for row in self._game_action_rows:
+            row.set_visible(searching or not self._game_actions_collapsed)
+        if self._game_group_row is not None:
+            self._game_group_row.set_visible(not searching)
+        self._update_game_group_chevron()
+        self.listbox.invalidate_filter()
+        self.listbox.invalidate_headers()
+
+    def _update_game_group_chevron(self) -> None:
+        if self._game_group_row is None:
+            return
+        self._game_group_row.set_chevron_icon_name(
+            "pan-end-symbolic"
+            if self._game_actions_collapsed
+            else "pan-down-symbolic"
+        )
+
+    def _set_game_actions_collapsed(self, collapsed: bool) -> None:
+        self._game_actions_collapsed = collapsed
+        searching = bool(self.search_entry.get_text().strip())
+        for row in self._game_action_rows:
+            row.set_visible(searching or not collapsed)
+        self._update_game_group_chevron()
+        self.listbox.invalidate_headers()
+        self.listbox.invalidate_filter()
+
     def _listbox_filter_func(self, row: Gtk.ListBoxRow) -> bool:
         if not self.search_entry.get_text():
             return True
 
+        if getattr(row, "_game_group_toggle", False):
+            return False
         if not hasattr(row, "description"):
             return False
         parts = [row.description]
@@ -381,6 +487,9 @@ class ButtonDialog(Adw.Dialog):
         self.label_preview.grab_focus()
 
     def _on_row_activated(self, _listbox: Gtk.ListBox, row: ButtonRow) -> None:
+        if getattr(row, "_game_group_toggle", False):
+            self._set_game_actions_collapsed(not self._game_actions_collapsed)
+            return
         if row._game_action is not None:
             macro = RatbagdMacro()
             for ktype, kval in row._game_action.macro_keys:

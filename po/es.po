@@ -919,6 +919,12 @@ msgstr "Varios"
 msgid "Press the keys you want to assign to this button"
 msgstr "Presiona las teclas que quieras asignar a este botón"
 
+msgid "Game actions"
+msgstr "Acciones del juego"
+
+msgid "Show or hide game actions"
+msgstr "Mostrar u ocultar las acciones del juego"
+
 #~ msgid "Piper"
 #~ msgstr "Piper"
 

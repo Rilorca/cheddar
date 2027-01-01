@@ -21,6 +21,15 @@
           </object>
         </child>
         <child>
+          <object class="GtkImage" id="chevron_icon">
+            <property name="valign">center</property>
+            <property name="visible">False</property>
+            <style>
+              <class name="dimmed"/>
+            </style>
+          </object>
+        </child>
+        <child>
           <object class="GtkLabel" id="detail_label">
             <property name="ellipsize">end</property>
             <property name="max-width-chars">32</property>

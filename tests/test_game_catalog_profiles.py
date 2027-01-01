@@ -515,6 +515,39 @@ class TestGameCatalog(unittest.TestCase):
         dialog._update_selection_checks()
         self.assertTrue(jump_row.check_icon.get_visible())
 
+        # The game actions section is collapsible and hides its rows/headers.
+        group_row = dialog._game_group_row
+        self.assertIsNotNone(group_row)
+        self.assertTrue(all(r.get_visible() for r in dialog._game_action_rows))
+        self.assertEqual(group_row.chevron_icon.get_icon_name(), "pan-down-symbolic")
+        dialog._on_row_activated(dialog.listbox, group_row)
+        self.assertTrue(dialog._game_actions_collapsed)
+        self.assertTrue(all(not r.get_visible() for r in dialog._game_action_rows))
+        self.assertEqual(group_row.chevron_icon.get_icon_name(), "pan-end-symbolic")
+        # Non-game rows remain available when collapsed.
+        non_game = []
+        child = dialog.listbox.get_first_child()
+        while child is not None:
+            if isinstance(child, ButtonRow) and child._game_action is None and not getattr(
+                child, "_game_group_toggle", False
+            ):
+                non_game.append(child)
+            child = child.get_next_sibling()
+        self.assertTrue(non_game and all(r.get_visible() for r in non_game))
+        dialog._on_row_activated(dialog.listbox, group_row)
+        self.assertFalse(dialog._game_actions_collapsed)
+        self.assertTrue(all(r.get_visible() for r in dialog._game_action_rows))
+        # Searching expands game actions temporarily and hides the group toggle.
+        dialog._set_game_actions_collapsed(True)
+        dialog.search_entry.set_text("Jump")
+        dialog._on_search_changed()
+        self.assertTrue(all(r.get_visible() for r in dialog._game_action_rows))
+        self.assertFalse(group_row.get_visible())
+        dialog.search_entry.set_text("")
+        dialog._on_search_changed()
+        self.assertTrue(group_row.get_visible())
+        self.assertTrue(all(not r.get_visible() for r in dialog._game_action_rows))
+
         # Controls page button label uses the action name for a matching macro.
         option = MagicMock()
         dummy_page = SimpleNamespace(_game_action_groups=groups)
