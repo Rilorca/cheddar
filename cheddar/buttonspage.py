@@ -12,6 +12,7 @@ from .ratbagd import (
     RatbagdDevice,
     RatbagdProfile,
 )
+from .resolutionspage import ResolutionsPage
 from .util.gobject import connect_signal_with_weak_ref
 
 import gi
@@ -26,7 +27,9 @@ class ButtonsPage(Gtk.Box):
 
     __gtype_name__ = "ButtonsPage"
 
+    footer_separator: Gtk.Separator = Gtk.Template.Child()  # type: ignore
     mousemap_box: Gtk.Box = Gtk.Template.Child()  # type: ignore
+    resolutions_box: Gtk.Box = Gtk.Template.Child()  # type: ignore
     btn_reset_buttons: Gtk.Button = Gtk.Template.Child()  # type: ignore
 
     def __init__(
@@ -38,8 +41,16 @@ class ButtonsPage(Gtk.Box):
         self._profile = profile
 
         self._mousemap = MouseMap("#Buttons", self._device, spacing=20, border_width=20)
+        self._mousemap.set_hexpand(True)
+        self._mousemap.set_vexpand(True)
         self.mousemap_box.append(self._mousemap)
         self._sizegroup = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
+
+        if profile.resolutions:
+            self.resolutions_box.append(ResolutionsPage(self._device, self._profile))
+        else:
+            self.resolutions_box.set_visible(False)
+            self.footer_separator.set_visible(False)
 
         for ratbagd_button in profile.buttons:
             button = OptionButton()

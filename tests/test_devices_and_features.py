@@ -1663,6 +1663,72 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
         finally:
             dialog.close()
 
+    def test_buttons_page_embeds_compact_resolutions_panel(self):
+        """ButtonsPage owns the compact resolutions panel; no separate tab."""
+        self._ensure_gresource_registered()
+        from cheddar.buttonspage import ButtonsPage
+        from cheddar.resolutionspage import ResolutionsPage
+        from cheddar.util.gobject import iter_children
+
+        prof = self._make_profile(0, active_res=0, is_active=True)
+        dev = self._make_device([prof])
+        page = ButtonsPage(dev, prof)
+        try:
+            self.assertTrue(page.resolutions_box.get_visible())
+            panels = list(iter_children(page.resolutions_box))
+            self.assertEqual(len(panels), 1)
+            self.assertIsInstance(panels[0], ResolutionsPage)
+            rows = list(iter_children(panels[0].stages_box))
+            self.assertEqual(len(rows), len(prof.resolutions))
+            self.assertEqual([row.get_label() for row in rows], ["800", "1600", "3200"])
+            self.assertIn("suggested-action", rows[0].get_css_classes())
+            self.assertNotIn("suggested-action", rows[1].get_css_classes())
+
+            rows[1].dpi_entry.set_text("3200")
+            rows[1]._on_dpi_entry_activate(rows[1].dpi_entry)
+            self.assertEqual(prof.resolutions[1].resolution, (3200,))
+            self.assertEqual(rows[1].get_label(), "3200")
+
+            rows[1].active_button.emit("clicked")
+            self.assertTrue(prof.resolutions[1].is_active)
+            self.assertTrue(dev.committed)
+            self.assertIn("suggested-action", rows[1].get_css_classes())
+            self.assertNotIn("suggested-action", rows[0].get_css_classes())
+        finally:
+            page.unparent()
+
+    def test_mouse_setup_has_no_separate_resolutions_page(self):
+        """Config stack exposes buttons, leds and advanced without resolutions."""
+        self._ensure_gresource_registered()
+        from cheddar.mouseperspective import MousePerspective
+        from cheddar.resolutionspage import ResolutionsPage
+        from cheddar.util.gobject import iter_children
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            patches = list(self._patched_state(tmpdir)) + [
+                patch("cheddar.autopilotpage.is_daemon_service_active", return_value=False),
+                patch("cheddar.autopilotpage.autostart.is_autostart_enabled", return_value=False),
+            ]
+            for p in patches:
+                p.start()
+            mp = MousePerspective()
+            try:
+                prof = self._make_profile(
+                    0, active_res=0, is_active=True
+                )
+                mp.set_device(self._make_device([prof]))
+                names = [page.get_name() for page in mp.config_stack.get_pages()]
+                self.assertIn("buttons", names)
+                self.assertNotIn("resolutions", names)
+                buttons = mp.config_stack.get_child_by_name("buttons")
+                panels = list(iter_children(buttons.resolutions_box))
+                self.assertEqual(len(panels), 1)
+                self.assertIsInstance(panels[0], ResolutionsPage)
+            finally:
+                mp.shutdown()
+                for p in patches:
+                    p.stop()
+
     def test_button_dialog_places_keystroke_row_first(self):
         """Send keystroke row must be the first item in ButtonDialog's mapping list."""
         self._ensure_gresource_registered()

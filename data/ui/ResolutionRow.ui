@@ -4,83 +4,76 @@
   <!-- interface-name ResolutionRow.ui -->
   <requires lib="gtk" version="4.0"/>
   <requires lib="libadwaita" version="1.8"/>
-  <template class="ResolutionRow" parent="GtkListBoxRow">
-    <property name="activatable">true</property>
-    <property name="selectable">false</property>
-    <child>
-      <object class="GtkBox">
-        <property name="orientation">vertical</property>
+  <template class="ResolutionRow" parent="GtkMenuButton">
+    <property name="always-show-arrow">True</property>
+    <property name="label">800</property>
+    <property name="popover">
+      <object class="GtkPopover" id="popover">
+        <property name="has-arrow">True</property>
         <child>
           <object class="GtkBox">
             <property name="margin-bottom">12</property>
             <property name="margin-end">12</property>
             <property name="margin-start">12</property>
             <property name="margin-top">12</property>
-            <property name="orientation">horizontal</property>
-            <property name="spacing">12</property>
-            <child>
-              <object class="GtkEntry" id="dpi_entry">
-                <property name="activates-default">false</property>
-                <property name="input-purpose">digits</property>
-                <property name="max-width-chars">6</property>
-                <property name="tooltip-text" translatable="yes">DPI value</property>
-                <property name="width-chars">5</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel" id="dpi_label">
-                <property name="label" translatable="yes">DPI</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel" id="active_label">
-                <property name="halign">end</property>
-                <property name="hexpand">True</property>
-                <property name="label" translatable="yes">Active</property>
-                <property name="visible">False</property>
-                <style>
-                  <class name="dimmed"/>
-                </style>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="GtkRevealer" id="revealer">
-            <property name="reveal-child">false</property>
+            <property name="orientation">vertical</property>
+            <property name="spacing">10</property>
+            <property name="width-request">260</property>
             <child>
               <object class="GtkBox">
-                <property name="margin-bottom">12</property>
-                <property name="margin-end">12</property>
-                <property name="margin-start">12</property>
-                <property name="orientation">vertical</property>
-                <property name="spacing">12</property>
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
                 <child>
-                  <object class="GtkScale" id="scale">
-                    <property name="adjustment">scale_adj</property>
-                    <property name="digits">0</property>
-                    <property name="draw-value">False</property>
-                    <property name="hexpand">True</property>
-                    <property name="round-digits">0</property>
+                  <object class="GtkEntry" id="dpi_entry">
+                    <property name="activates-default">false</property>
+                    <property name="input-purpose">digits</property>
+                    <property name="max-width-chars">6</property>
+                    <property name="tooltip-text" translatable="yes">DPI value</property>
+                    <property name="width-chars">5</property>
                   </object>
                 </child>
                 <child>
-                  <object class="GtkBox">
+                  <object class="GtkLabel" id="dpi_label">
+                    <property name="label" translatable="yes">DPI</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="active_label">
                     <property name="halign">end</property>
-                    <property name="orientation">horizontal</property>
-                    <property name="spacing">12</property>
-                    <child>
-                      <object class="GtkToggleButton" id="disable_button">
-                        <property name="label" translatable="yes">Disable</property>
-                        <property name="tooltip-text" translatable="yes">Disable this resolution</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkButton" id="active_button">
-                        <property name="label" translatable="yes">Set active</property>
-                        <property name="tooltip-text" translatable="yes">Set this resolution as active</property>
-                      </object>
-                    </child>
+                    <property name="hexpand">True</property>
+                    <property name="label" translatable="yes">Active</property>
+                    <property name="visible">False</property>
+                    <style>
+                      <class name="dimmed"/>
+                    </style>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkScale" id="scale">
+                <property name="adjustment">scale_adj</property>
+                <property name="digits">0</property>
+                <property name="draw-value">false</property>
+                <property name="hexpand">True</property>
+                <property name="round-digits">0</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="halign">end</property>
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkToggleButton" id="disable_button">
+                    <property name="label" translatable="yes">Disable</property>
+                    <property name="tooltip-text" translatable="yes">Disable this resolution</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="active_button">
+                    <property name="label" translatable="yes">Set active</property>
+                    <property name="tooltip-text" translatable="yes">Set this resolution as active</property>
                   </object>
                 </child>
               </object>
@@ -88,7 +81,8 @@
           </object>
         </child>
       </object>
-    </child>
+    </property>
+    <property name="tooltip-text" translatable="yes">Edit DPI stage</property>
   </template>
   <object class="GtkAdjustment" id="scale_adj">
     <property name="lower">100</property>

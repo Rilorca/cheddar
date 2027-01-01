@@ -676,6 +676,11 @@ msgstr "Nombre"
 msgid "Profile name"
 msgstr "Nombre del perfil"
 
+#. Translators: tooltip for opening the editor of one DPI stage.
+#: data/ui/ResolutionRow.ui:11
+msgid "Edit DPI stage"
+msgstr "Editar etapa DPI"
+
 #: data/ui/ResolutionRow.ui:26
 msgid "DPI value"
 msgstr "Valor de DPI"

@@ -10,7 +10,6 @@ from .buttonspage import ButtonsPage
 from .profilerow import ProfileRow
 from .promptdialog import ask_text, confirm_destructive
 from .ratbagd import RatbagdDevice, RatbagdProfile
-from .resolutionspage import ResolutionsPage
 from .advancedpage import AdvancedPage
 from .ledspage import LedsPage
 from .util.gobject import connect_signal_with_weak_ref, iter_children, clear_listbox
@@ -313,11 +312,7 @@ class MousePerspective(Gtk.Box):
         for child in list(iter_children(self._config_stack)):
             self._config_stack.remove(child)
 
-        if profile.resolutions:
-            self._config_stack.add_titled_with_icon(
-                ResolutionsPage(self._device, profile), "resolutions", _("Resolutions"), "crosshairs-symbolic"
-            )
-        if profile.buttons:
+        if profile.buttons or profile.resolutions:
             self._config_stack.add_titled_with_icon(
                 ButtonsPage(self._device, profile), "buttons", _("Buttons"), "input-gaming-symbolic"
             )

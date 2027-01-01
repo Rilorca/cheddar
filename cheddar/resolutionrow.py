@@ -12,9 +12,8 @@ from gi.repository import GLib, GObject, Gtk  # noqa
 
 
 @Gtk.Template(resource_path="/io/github/rilorca/Cheddar/ui/ResolutionRow.ui")
-class ResolutionRow(Gtk.ListBoxRow):
-    """A Gtk.ListBoxRow subclass containing the widgets to configure a
-    resolution."""
+class ResolutionRow(Gtk.MenuButton):
+    """A compact DPI stage button with a popover editor."""
 
     __gtype_name__ = "ResolutionRow"
 
@@ -23,7 +22,6 @@ class ResolutionRow(Gtk.ListBoxRow):
     disable_button: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
     dpi_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
     dpi_entry: Gtk.Entry = Gtk.Template.Child()  # type: ignore
-    revealer: Gtk.Revealer = Gtk.Template.Child()  # type: ignore
     scale: Gtk.Scale = Gtk.Template.Child()  # type: ignore
 
     CAP_SEPARATE_XY_RESOLUTION = False
@@ -44,9 +42,9 @@ class ResolutionRow(Gtk.ListBoxRow):
         self._disabled_button_handler = self.disable_button.connect("toggled", self._on_disable_button_toggled)
         self.active_button.connect("clicked", self._on_active_button_clicked)
         self.dpi_entry.connect("activate", self._on_dpi_entry_activate)
+        self.connect("notify::active", self._on_menu_active_changed)
 
         focus_ctrl = Gtk.EventControllerFocus()
-        focus_ctrl.connect("enter", self._on_dpi_entry_focus_in)
         focus_ctrl.connect("leave", self._on_dpi_entry_focus_out)
         self.dpi_entry.add_controller(focus_ctrl)
 
@@ -125,6 +123,16 @@ class ResolutionRow(Gtk.ListBoxRow):
             and self.resolutions_page._device is not None
         ):
             self.resolutions_page._device.commit()
+        self.popdown()
+
+    def _on_menu_active_changed(self, *_args) -> None:
+        if self.get_active():
+            GLib.idle_add(self._grab_entry_focus)
+
+    def _grab_entry_focus(self) -> bool:
+        if self.get_active():
+            self.dpi_entry.grab_focus()
+        return False
 
     def _on_scale_value_changed(self, scale: Gtk.Scale) -> None:
         res = int(scale.get_value())
@@ -135,10 +143,12 @@ class ResolutionRow(Gtk.ListBoxRow):
     ) -> None:
         self._on_dpi_values_changed()
         if resolution.is_active:
+            self.add_css_class("suggested-action")
             self.active_label.set_visible(True)
             self.active_button.set_sensitive(False)
             self.disable_button.set_sensitive(False)
         else:
+            self.remove_css_class("suggested-action")
             self.active_label.set_visible(False)
             self.active_button.set_sensitive(True)
             if self.CAP_DISABLE:
@@ -156,12 +166,6 @@ class ResolutionRow(Gtk.ListBoxRow):
                         self.dpi_entry.set_sensitive(True)
                         self.scale.set_sensitive(True)
 
-    def toggle_revealer(self) -> None:
-        reveal = not self.revealer.get_reveal_child()
-        self.revealer.set_reveal_child(reveal)
-        if reveal:
-            self.dpi_entry.grab_focus()
-
     def _commit_device(self) -> bool:
         self._commit_timer_id = 0
         if (
@@ -176,6 +180,7 @@ class ResolutionRow(Gtk.ListBoxRow):
         if res is None:
             res = self._resolution.resolution[0]
         new_res = (res, res) if self.CAP_SEPARATE_XY_RESOLUTION else (res,)
+        self.set_label(str(res))
         self.dpi_entry.set_text(str(res))
 
         if new_res != self._resolution.resolution:
@@ -197,11 +202,6 @@ class ResolutionRow(Gtk.ListBoxRow):
         except ValueError:
             entry.set_text(str(self._resolution.resolution[0]))
 
-    def _on_dpi_entry_focus_in(self, _ctrl) -> None:
-        if not self.revealer.get_reveal_child():
-            if self.resolutions_page is not None:
-                self.resolutions_page.on_row_activated(None, self)
-
     def _on_dpi_entry_focus_out(self, _ctrl) -> None:
         self._on_dpi_entry_activate(self.dpi_entry)
 
@@ -212,3 +212,4 @@ class ResolutionRow(Gtk.ListBoxRow):
             res = resolution.resolution[0]
             self.scale.set_value(res)
             self.dpi_entry.set_text(str(res))
+            self.set_label(str(res))

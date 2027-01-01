@@ -1,11 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from typing import Optional
-
-from .mousemap import MouseMap
 from .ratbagd import RatbagdDevice, RatbagdProfile
 from .resolutionrow import ResolutionRow
-from .util.gobject import clear_listbox, iter_children
+from .util.gobject import iter_children
 
 import gi
 
@@ -15,12 +12,11 @@ from gi.repository import Gtk  # noqa
 
 @Gtk.Template(resource_path="/io/github/rilorca/Cheddar/ui/ResolutionsPage.ui")
 class ResolutionsPage(Gtk.Box):
-    """The resolution configuration page with mouse SVG map and DPI stages."""
+    """The compact horizontal DPI stage strip embedded in the buttons page."""
 
     __gtype_name__ = "ResolutionsPage"
 
-    mousemap_box: Gtk.Box = Gtk.Template.Child()  # type: ignore
-    listbox: Gtk.ListBox = Gtk.Template.Child()  # type: ignore
+    stages_box: Gtk.Box = Gtk.Template.Child()  # type: ignore
     btn_reset_resolutions: Gtk.Button = Gtk.Template.Child()  # type: ignore
 
     def __init__(
@@ -29,36 +25,17 @@ class ResolutionsPage(Gtk.Box):
         super().__init__(*args, **kwargs)
 
         self._device = ratbagd_device
-        self._last_activated_row: Optional[ResolutionRow] = None
         self._profile = profile
 
         self.btn_reset_resolutions.connect("clicked", self._on_reset_clicked)
-        self.listbox.connect("row-activated", self.on_row_activated)
 
         self._populate()
 
     def _populate(self) -> None:
-        for child in list(iter_children(self.mousemap_box)):
+        for child in list(iter_children(self.stages_box)):
             child.unparent()
-
-        mousemap = MouseMap("#Buttons", self._device, spacing=20, border_width=20)
-        self.mousemap_box.append(mousemap)
-
-        clear_listbox(self.listbox)
-        self._last_activated_row = None
         for resolution in self._profile.resolutions:
-            row = ResolutionRow(resolution, self)
-            self.listbox.insert(row, resolution.index)
-
-    def on_row_activated(self, _listbox: Optional[Gtk.ListBox], row: ResolutionRow) -> None:
-        if row is self._last_activated_row:
-            self._last_activated_row = None
-            row.toggle_revealer()
-        else:
-            if self._last_activated_row is not None:
-                self._last_activated_row.toggle_revealer()
-            self._last_activated_row = row
-            row.toggle_revealer()
+            self.stages_box.append(ResolutionRow(resolution, self))
 
     def _on_reset_clicked(self, _button: Gtk.Button) -> None:
         resolutions = self._profile.resolutions
