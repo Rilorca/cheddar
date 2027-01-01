@@ -120,6 +120,10 @@ fi
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database -q /usr/share/applications >/dev/null 2>&1 || true
 fi
+if command -v udevadm >/dev/null 2>&1; then
+  udevadm control --reload-rules >/dev/null 2>&1 || true
+  udevadm trigger --action=add --subsystem-match=hidraw >/dev/null 2>&1 || true
+fi
 exit 0
 """
     postrm = """#!/bin/sh

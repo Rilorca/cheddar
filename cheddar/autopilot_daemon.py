@@ -25,7 +25,7 @@ from . import autopilot_profiles as ap
 from .autopilot_config import _CONFIG_FILE, load as cfg_load
 from .autopilot_service import is_daemon_service_active
 from .autopilot_watcher import AutoPilotWatcher, RuleTarget
-from .ratbagd import Ratbagd, RatbagdIncompatibleError, RatbagdUnavailableError
+from .hidpp_devices import CompositeRatbagd
 
 RATBAGD_API_VERSION = 2
 
@@ -38,15 +38,7 @@ class AutoPilotDaemon:
             logger.info("Cheddar AutoPilot native Rust daemon is active; exiting Python daemon.")
             sys.exit(0)
 
-        try:
-            self._ratbag = Ratbagd(RATBAGD_API_VERSION)
-        except RatbagdUnavailableError:
-            sys.exit("ratbagd is not running (try: systemctl start ratbagd)")
-        except RatbagdIncompatibleError as e:
-            sys.exit(
-                f"incompatible ratbagd API (need {e.required_version}, "
-                f"got {e.ratbagd_version})"
-            )
+        self._ratbag = CompositeRatbagd(RATBAGD_API_VERSION)
 
         if not self._ratbag.devices:
             logger.warning("no devices yet — will pick them up when plugged in")

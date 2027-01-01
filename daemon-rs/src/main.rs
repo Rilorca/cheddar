@@ -20,6 +20,34 @@ const TICK_INTERVAL: Duration = Duration::from_millis(250);
 const PROCESS_SCAN_TICKS: u32 = 6; // 6 * 250ms = 1500ms for process scanning
 const NOTIFICATION_TIMEOUT_MS: i32 = 2000;
 
+/// Delegate AutoPilot profile changes for unmanaged HID++ mice to the Python
+/// backend. ratbagd remains the primary backend; this helper filters out
+/// devices ratbagd already owns, so the two never write the same hidraw node.
+async fn apply_hidpp_target(target: &RuleTarget) -> std::io::Result<()> {
+    if std::env::var_os("CHEDDAR_DISABLE_HIDPP").is_some() {
+        return Ok(());
+    }
+    let target_arg = target.to_string();
+    let future = tokio::process::Command::new("python3")
+        .arg("-m")
+        .arg("cheddar.hidpp_cli")
+        .arg("apply-target")
+        .arg(&target_arg)
+        .status();
+    match tokio::time::timeout(Duration::from_secs(5), future).await {
+        Ok(Ok(status)) if status.success() => Ok(()),
+        Ok(Ok(status)) => Err(std::io::Error::new(
+            std::io::ErrorKind::Other,
+            format!("HID++ helper exited with {status}"),
+        )),
+        Ok(Err(e)) => Err(e),
+        Err(_) => Err(std::io::Error::new(
+            std::io::ErrorKind::TimedOut,
+            "HID++ helper timed out",
+        )),
+    }
+}
+
 struct WatcherState {
     config: AutoPilotConfig,
     active_target: Option<RuleTarget>,
@@ -459,6 +487,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 warn!("ratbagd is unavailable; switch deferred to next tick.");
                 let mut st = state.lock().await;
                 st.active_target = None; // Retry on next tick
+            }
+
+            if let Err(e) = apply_hidpp_target(&final_target).await {
+                debug!("HID++ AutoPilot helper skipped/failed: {}", e);
             }
         }
     }

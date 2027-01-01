@@ -38,7 +38,9 @@ systemd_service = configure_file(
     configuration: conf,
 )
 install_data(systemd_service,
-             install_dir: join_paths(prefix, 'lib', 'systemd', 'user'))
+             install_dir: systemd_unit_dir)
+install_data('70-cheddar-hidpp.rules',
+             install_dir: join_paths(prefix, 'lib', 'udev', 'rules.d'))
 install_data('io.github.rilorca.Cheddar-symbolic.svg', install_dir: symbolicicondir)
 install_data('icons/tray/cheddar-tray.png',
              'icons/tray/cheddar-tray-symbolic.png',

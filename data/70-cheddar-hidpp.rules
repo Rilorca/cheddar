@@ -1,0 +1,10 @@
+# Cheddar — grant the logged-in desktop user access to Logitech HID++
+# endpoints for mice that ratbagd/libratbag does not support yet.
+#
+# The 70- prefix matters: systemd's 73-seat-late.rules applies uaccess ACLs
+# only to tags set by earlier rule files. Install with:
+#   sudo cp data/70-cheddar-hidpp.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules
+#   sudo udevadm trigger --action=add --subsystem-match=hidraw
+# then reconnect the mouse or its receiver.
+KERNEL=="hidraw*", ATTRS{idVendor}=="046d", TAG+="uaccess"

@@ -8,7 +8,7 @@
   <project_license>GPL-2.0-or-later</project_license>
   <content_rating type="oars-1.1" />
   <name translatable="no">Cheddar</name>
-  <summary>Automatic per-game profile switching for gaming mice</summary>
+  <summary>Open-source Logitech G HUB alternative for Linux gaming mice</summary>
   <description>
     <p>
       Cheddar configures gaming mice on Linux and switches the mouse's profile
@@ -26,7 +26,10 @@
     </p>
     <p>
       Cheddar is a front end to libratbag's ratbagd, which must be installed
-      and running for the mouse to be detected.
+      and running for mice supported by libratbag. For newer Logitech HID++
+      2.0 mice that ratbagd does not recognize, Cheddar includes a native
+      fallback that talks to hidraw directly for feature discovery, DPI,
+      polling rate, LEDs, mouse-button remapping and per-game software profiles.
     </p>
   </description>
 

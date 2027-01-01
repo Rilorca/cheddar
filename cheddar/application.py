@@ -9,7 +9,7 @@ from . import game_catalog
 from . import autopilot_profiles as ap
 from .autopilot_service import is_daemon_service_active, ensure_daemon_service_running
 from .autopilot_watcher import AutoPilotWatcher, RuleTarget
-from .ratbagd import Ratbagd
+from .hidpp_devices import CompositeRatbagd
 from .window import Window
 
 import gi
@@ -45,7 +45,7 @@ class Application(Adw.Application):
         )
         self._required_ratbagd_version = ratbagd_api_version
         self._window: Optional[Window] = None
-        self._ratbagd: Optional[Ratbagd] = None
+        self._ratbagd: Optional[CompositeRatbagd] = None
         self._watcher: Optional[AutoPilotWatcher] = None
         self._config = cfg.load()
         self._held: bool = False
@@ -64,9 +64,9 @@ class Application(Adw.Application):
             logger.warning("Could not activate cheddar-autopilot.service; running GUI without daemon")
             self._sync_watcher()
 
-    def init_ratbagd(self) -> Ratbagd:
+    def init_ratbagd(self) -> CompositeRatbagd:
         if self._ratbagd is None:
-            self._ratbagd = Ratbagd(self._required_ratbagd_version)
+            self._ratbagd = CompositeRatbagd(self._required_ratbagd_version)
             self._ratbagd.connect("daemon-disappeared", self._on_ratbagd_disappeared)
         return self._ratbagd
 

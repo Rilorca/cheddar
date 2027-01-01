@@ -13,6 +13,7 @@
         "--talk-name=org.freedesktop.Flatpak",
         "--talk-name=org.freedesktop.Notifications",
         "--device=dri",
+        "--device=all",
         "--filesystem=xdg-config/autostart:create",
         "--filesystem=xdg-config/cheddar:create",
         "--filesystem=xdg-data/applications:ro",

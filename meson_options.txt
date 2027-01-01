@@ -7,3 +7,8 @@ option('rust-daemon',
 	type: 'feature',
 	value: 'auto',
 	description: 'Build and install native Rust autopilot daemon (cheddar-autopilot)')
+
+option('systemd-unit-dir',
+	type: 'string',
+	value: '',
+	description: 'Installation directory for the systemd user unit (default: <prefix>/lib/systemd/user)')

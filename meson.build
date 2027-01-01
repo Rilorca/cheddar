@@ -69,6 +69,12 @@ pkgdatadir = join_paths(datadir, meson.project_name())
 bindir = join_paths(prefix, get_option('bindir'))
 podir = join_paths(meson.current_source_dir(), 'po')
 mandir = join_paths(prefix, get_option('mandir'))
+systemd_unit_dir = get_option('systemd-unit-dir')
+if systemd_unit_dir == ''
+    systemd_unit_dir = join_paths(prefix, 'lib', 'systemd', 'user')
+elif not systemd_unit_dir.startswith('/')
+    systemd_unit_dir = join_paths(prefix, systemd_unit_dir)
+endif
 
 i18n = import('i18n')
 
@@ -180,6 +186,13 @@ test(
   'device-and-feature-tests',
   py3,
   args : [join_paths(meson.current_source_dir(), 'tests/test_devices_and_features.py')],
+  env : env_test,
+)
+
+test(
+  'hidpp-tests',
+  py3,
+  args : [join_paths(meson.current_source_dir(), 'tests/test_hidpp.py')],
   env : env_test,
 )
 
