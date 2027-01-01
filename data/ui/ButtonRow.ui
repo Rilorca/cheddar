@@ -20,6 +20,13 @@
             <property name="xalign">0</property>
           </object>
         </child>
+        <child>
+          <object class="GtkImage" id="check_icon">
+            <property name="icon-name">object-select-symbolic</property>
+            <property name="valign">center</property>
+            <property name="visible">False</property>
+          </object>
+        </child>
       </object>
     </child>
   </template>

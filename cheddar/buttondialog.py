@@ -16,7 +16,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gdk, GObject, Gtk, Adw  # noqa
+from gi.repository import Gdk, GLib, GObject, Gtk, Adw  # noqa
 
 
 @Gtk.Template(resource_path="/io/github/rilorca/Cheddar/ui/ButtonRow.ui")
@@ -26,6 +26,7 @@ class ButtonRow(Gtk.ListBoxRow):
     __gtype_name__ = "ButtonRow"
 
     description_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
+    check_icon: Gtk.Image = Gtk.Template.Child()  # type: ignore
 
     def __init__(
         self,
@@ -42,6 +43,7 @@ class ButtonRow(Gtk.ListBoxRow):
         self._value = value
 
         self.description_label.set_text(description)
+        self.check_icon.set_visible(False)
 
     @GObject.Property
     def description(self) -> str:
@@ -72,6 +74,7 @@ class ButtonDialog(Adw.Dialog):
     radio_right_handed: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
     row_keystroke: Gtk.ListBoxRow = Gtk.Template.Child()  # type: ignore
     row_keystroke_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
+    keystroke_check: Gtk.Image = Gtk.Template.Child()  # type: ignore
     search_bar: Gtk.SearchBar = Gtk.Template.Child()  # type: ignore
     search_entry: Gtk.SearchEntry = Gtk.Template.Child()  # type: ignore
     stack: Adw.ViewStack = Gtk.Template.Child()  # type: ignore
@@ -127,7 +130,6 @@ class ButtonDialog(Adw.Dialog):
         self.add_controller(key_ctrl)
 
         self._init_ui(buttons)
-        self.search_entry.grab_focus()
 
     def _init_ui(self, buttons: List[RatbagdButton]) -> None:
         if self._device_type is RatbagDeviceType.MOUSE and self._button.index in [0, 1]:
@@ -162,11 +164,6 @@ class ButtonDialog(Adw.Dialog):
                 button.index + 1,
             )
             self.listbox.insert(row, i)
-            if (
-                self._action_type == RatbagdButton.ActionType.BUTTON
-                and button.index + 1 == self._button.mapping
-            ):
-                self.listbox.select_row(row)
             i += 1
         for key, name in RatbagdButton.SPECIAL_DESCRIPTION.items():
             if name in ["Unknown", "Invalid"]:
@@ -175,19 +172,12 @@ class ButtonDialog(Adw.Dialog):
                 _(name), _("Special mapping"), RatbagdButton.ActionType.SPECIAL, key
             )
             self.listbox.insert(row, i)
-            if (
-                self._action_type == RatbagdButton.ActionType.SPECIAL
-                and key == self._mapping
-            ):
-                self.listbox.select_row(row)
             i += 1
 
         row = ButtonRow(_("Disable"), _("Other"), RatbagdButton.ActionType.NONE, None)
         row.set_sensitive(RatbagdButton.ActionType.NONE in self._button.action_types)
         self.listbox.insert(row, i)
         i += 1
-        if self._action_type == RatbagdButton.ActionType.NONE:
-            self.listbox.select_row(row)
 
         if self._action_type == RatbagdButton.ActionType.MACRO:
             self._create_current_macro(macro=self._mapping)
@@ -198,6 +188,22 @@ class ButtonDialog(Adw.Dialog):
             self._create_current_macro(macro=macro)
         else:
             self._create_current_macro()
+        self._update_selection_checks()
+
+    def _update_selection_checks(self) -> None:
+        row = self.listbox.get_first_child()
+        while row is not None:
+            nxt = row.get_next_sibling()
+            if isinstance(row, ButtonRow):
+                current = (
+                    row._action_type == self._action_type
+                    and row._value == self._mapping
+                )
+                row.check_icon.set_visible(current)
+            row = nxt
+        if self.keystroke_check is not None:
+            is_key = self._action_type in (RatbagdButton.ActionType.MACRO, RatbagdButton.ActionType.KEY)
+            self.keystroke_check.set_visible(is_key)
 
     def _create_current_macro(self, macro: Optional[RatbagdMacro] = None) -> None:
         if macro is not None:
@@ -310,6 +316,7 @@ class ButtonDialog(Adw.Dialog):
                 self._mapping = new_macro
             else:
                 self._mapping = macro
+        self._update_selection_checks()
         self.stack.set_visible_child_name("overview")
         self._release_grab()
 
@@ -322,6 +329,7 @@ class ButtonDialog(Adw.Dialog):
         else:
             self._action_type = row._action_type
             self._mapping = row._value
+            self._update_selection_checks()
 
     def _on_apply_clicked(self, _button: Gtk.Button) -> None:
         if self.stack.get_visible_child_name() == "capture":
@@ -331,6 +339,14 @@ class ButtonDialog(Adw.Dialog):
 
     def present(self, parent=None) -> None:
         super().present(parent or self._parent_win)
+        GLib.idle_add(self._focus_initial)
+
+    def _focus_initial(self) -> bool:
+        if self.stack.get_visible_child_name() == "overview":
+            self.search_entry.grab_focus()
+        elif self.stack.get_visible_child_name() == "handedness":
+            self.radio_right_handed.grab_focus()
+        return False
 
     def close(self) -> bool:
         if self.get_root() is not None:

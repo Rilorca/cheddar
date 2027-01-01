@@ -60,7 +60,18 @@ class GameRuleRow(Adw.ActionRow):
     __gtype_name__ = "GameRuleRow"
 
     icon: Gtk.Image = Gtk.Template.Child()  # type: ignore
-    profile_combo: Gtk.ComboBoxText = Gtk.Template.Child()  # type: ignore
+    profile_combo: Gtk.DropDown = Gtk.Template.Child()  # type: ignore
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._target_ids: List[str] = []
+        self.exe: str = ""
+
+    def get_target_id(self) -> str:
+        idx = self.profile_combo.get_selected()
+        if 0 <= idx < len(self._target_ids):
+            return self._target_ids[idx]
+        return ""
     delete_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
 
 
@@ -89,6 +100,7 @@ class RuleDialog(Adw.Dialog):
         super().__init__()
         self._saved = False
         self._default_profile = default_profile
+        self._profile_ids: List[str] = []
         if title:
             self.set_title(title)
 
@@ -114,7 +126,6 @@ class RuleDialog(Adw.Dialog):
 
         # Target profiles (onboard slots + named software profiles)
         labels = []
-        self._profile_ids: List[str] = []
         for p in profiles:
             self._profile_ids.append(str(p.index))
             labels.append(_profile_label(p))
@@ -142,7 +153,19 @@ class RuleDialog(Adw.Dialog):
         self._saved = True
         self.close()
 
+    def present(self, parent=None) -> None:
+        super().present(parent)
+        GLib.idle_add(self._focus_initial)
+
+    def _focus_initial(self) -> bool:
+        if self.exe:
+            self.exe_entry.grab_focus()
+        else:
+            self.game_dropdown.grab_focus()
+        return False
+
     def _update_warning(self, *_args) -> None:
+        self.save_btn.set_sensitive(bool(self.exe))
         if self._default_profile is not None and self._profile_ids and self.exe and self.target == self._default_profile:
             self.warning_label.set_text(
                 _("This is already the default profile — the rule won't change anything.")
@@ -545,7 +568,7 @@ class AutoPilotPage(Adw.PreferencesPage):
                 title=_("No games mapped yet"),
                 subtitle=_("Use “Add game” to switch profiles automatically."),
             )
-            self._placeholder_row.add_css_class("dim-label")
+            self._placeholder_row.add_css_class("dimmed")
             self.games_group.add(self._placeholder_row)
 
         self.games_group.add(self.add_game_row)
@@ -573,32 +596,42 @@ class AutoPilotPage(Adw.PreferencesPage):
             row.icon.set_from_icon_name("applications-games-symbolic")
 
         combo = row.profile_combo
+        row.exe = exe
+        ids: List[str] = []
+        labels: List[str] = []
         for p in self._device.profiles:
-            combo.append(str(p.index), _profile_label(p))
+            ids.append(str(p.index))
+            labels.append(_profile_label(p))
         for name in sorted(ap.load_store()):
-            combo.append(ap.SW_PREFIX + name, name)
+            ids.append(ap.SW_PREFIX + name)
+            labels.append(name)
 
         target_val = str(target)
-        if not combo.set_active_id(target_val):
+        if target_val not in ids:
             label = (
                 target_val.removeprefix(ap.SW_PREFIX)
                 if target_val.startswith(ap.SW_PREFIX)
                 else f"Profile {target_val}"
             )
-            combo.append(target_val, f"{label} ({_('missing')})")
-            combo.set_active_id(target_val)
+            ids.append(target_val)
+            labels.append(f"{label} ({_('missing')})")
+
+        row._target_ids = ids
+        combo.set_model(Gtk.StringList.new(labels))
+        combo.set_selected(ids.index(target_val))
 
         scroll_ctrl = Gtk.EventControllerScroll.new(Gtk.EventControllerScrollFlags.BOTH_AXES)
         scroll_ctrl.connect("scroll", lambda *_: True)
         combo.add_controller(scroll_ctrl)
 
-        combo.connect("changed", self._on_rule_combo_changed, exe)
-        row.delete_button.connect("clicked", self._on_delete_rule, exe)
+        combo.connect("notify::selected", self._on_rule_combo_changed, row)
+        row.delete_button.connect("clicked", self._on_delete_rule, row.exe)
         return row
 
-    def _on_rule_combo_changed(self, combo: Gtk.ComboBoxText, exe: str) -> None:
-        val = combo.get_active_id()
-        if val is None:
+    def _on_rule_combo_changed(self, _combo: Gtk.DropDown, _pspec, row: GameRuleRow) -> None:
+        val = row.get_target_id()
+        exe = row.exe
+        if not val:
             return
         target = val if val.startswith(ap.SW_PREFIX) else int(val)
         self._config = cfg_load()

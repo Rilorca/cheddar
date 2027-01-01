@@ -24,12 +24,10 @@ class AdvancedPage(Gtk.Box):
     angle_snapping_row: Adw.SwitchRow = Gtk.Template.Child()  # type: ignore
     debounce_row: Adw.ComboRow = Gtk.Template.Child()  # type: ignore
     rate_row: Adw.ActionRow = Gtk.Template.Child()  # type: ignore
-    rate_1000: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
-    rate_125: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
-    rate_250: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
-    rate_500: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
-    rate_button_box: Gtk.Box = Gtk.Template.Child()  # type: ignore
+    rate_group: Adw.ToggleGroup = Gtk.Template.Child()  # type: ignore
     btn_reset_advanced: Gtk.Button = Gtk.Template.Child()  # type: ignore
+
+    _RATES = (125, 250, 500, 1000)
 
     def __init__(
         self, device: RatbagdDevice, profile: RatbagdProfile, *args, **kwargs
@@ -61,20 +59,18 @@ class AdvancedPage(Gtk.Box):
             profile.report_rate != 0 and len(profile.report_rates) != 0
         )
         self.rate_row.set_sensitive(are_report_rates_supported)
+        self.rate_group.set_sensitive(are_report_rates_supported)
         if not are_report_rates_supported:
             msg = _("Not supported by this device")
             self.rate_row.set_tooltip_text(msg)
-            self.rate_button_box.set_tooltip_text(msg)
+            self.rate_group.set_tooltip_text(msg)
         else:
-            self.rate_125.set_sensitive(125 in profile.report_rates)
-            self.rate_250.set_sensitive(250 in profile.report_rates)
-            self.rate_500.set_sensitive(500 in profile.report_rates)
-            self.rate_1000.set_sensitive(1000 in profile.report_rates)
+            for i, rate in enumerate(self._RATES):
+                tog = self.rate_group.get_toggle(i)
+                if tog is not None:
+                    tog.set_property("enabled", rate in profile.report_rates)
 
-        self._handler_125 = self.rate_125.connect("toggled", self._on_report_rate_toggled, 125)
-        self._handler_250 = self.rate_250.connect("toggled", self._on_report_rate_toggled, 250)
-        self._handler_500 = self.rate_500.connect("toggled", self._on_report_rate_toggled, 500)
-        self._handler_1000 = self.rate_1000.connect("toggled", self._on_report_rate_toggled, 1000)
+        self._rate_handler = self.rate_group.connect("notify::active", self._on_rate_changed)
 
         self._profile_report_rate_changed_handler = connect_signal_with_weak_ref(
             self, self._profile, "notify::report-rate", self._on_profile_report_rate_changed
@@ -149,8 +145,13 @@ class AdvancedPage(Gtk.Box):
         with self.angle_snapping_row.handler_block(self._angle_snapping_switch_handler):
             self.angle_snapping_row.set_active(self._profile.angle_snapping == 1)
 
-    def _on_report_rate_toggled(self, button: Gtk.ToggleButton, rate: int) -> None:
-        if not button.get_active():
+    def _on_rate_changed(self, group: Adw.ToggleGroup, _pspec) -> None:
+        name = group.get_active_name()
+        if not name:
+            return
+        rate = int(name)
+        tog = group.get_toggle_by_name(name) if hasattr(group, "get_toggle_by_name") else None
+        if tog is not None and not tog.get_property("enabled"):
             return
         profile = self._profile
         with profile.handler_block(self._profile_report_rate_changed_handler):
@@ -162,17 +163,17 @@ class AdvancedPage(Gtk.Box):
         self._update_widget_report_rate()
 
     def _update_widget_report_rate(self) -> None:
-        for btn, rate in (
-            (self.rate_125, 125),
-            (self.rate_250, 250),
-            (self.rate_500, 500),
-            (self.rate_1000, 1000),
-        ):
-            handler = getattr(self, f"_handler_{rate}")
-            with btn.handler_block(handler):
-                if self._profile.report_rate == rate:
-                    btn.set_active(True)
-                    return
+        target = str(self._profile.report_rate)
+        supported = self._profile.report_rates or []
+        with self.rate_group.handler_block(self._rate_handler):
+            if int(target) in self._RATES and self._profile.report_rate in supported:
+                self.rate_group.set_active_name(target)
+                return
+            # Fall back to highest supported rate if current rate is outside group
+            enabled_rates = [r for r in self._RATES if r in supported]
+            if enabled_rates:
+                self.rate_group.set_active_name(str(max(enabled_rates)))
+                return
 
         if self._profile.report_rate != 0:
             print(

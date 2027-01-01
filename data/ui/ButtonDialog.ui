@@ -63,6 +63,9 @@
                                 <property name="placeholder-text" translatable="yes">Search mappings</property>
                               </object>
                             </child>
+                            <style>
+                              <class name="inline"/>
+                            </style>
                           </object>
                         </child>
                         <child>
@@ -77,7 +80,7 @@
                             <child>
                               <object class="GtkListBox" id="listbox">
                                 <property name="activate-on-single-click">true</property>
-                                <property name="selection-mode">browse</property>
+                                <property name="selection-mode">none</property>
                                 <child>
                                   <object class="GtkListBoxRow" id="row_keystroke">
                                     <property name="tooltip-text" translatable="yes">Capture a macro for this button</property>
@@ -103,8 +106,15 @@
                                             <property name="wrap">true</property>
                                             <property name="xalign">1</property>
                                             <style>
-                                              <class name="dim-label"/>
+                                              <class name="dimmed"/>
                                             </style>
+                                          </object>
+                                        </child>
+                                        <child>
+                                          <object class="GtkImage" id="keystroke_check">
+                                            <property name="icon-name">object-select-symbolic</property>
+                                            <property name="valign">center</property>
+                                            <property name="visible">False</property>
                                           </object>
                                         </child>
                                       </object>
@@ -191,7 +201,7 @@
                             <property name="label" translatable="yes">This allows you to swap the order of the primary mouse buttons. In left-handed mode, the physical left mouse button generates a right mouse click and vice versa.</property>
                             <property name="wrap">true</property>
                             <style>
-                              <class name="dim-label"/>
+                              <class name="dimmed"/>
                             </style>
                           </object>
                         </child>

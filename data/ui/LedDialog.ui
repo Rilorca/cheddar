@@ -120,7 +120,7 @@
                                   <object class="GtkLabel">
                                     <property name="label" translatable="yes">ms</property>
                                     <style>
-                                      <class name="dim-label"/>
+                                      <class name="dimmed"/>
                                     </style>
                                   </object>
                                 </child>
@@ -202,7 +202,7 @@
                                   <object class="GtkLabel">
                                     <property name="label" translatable="yes">ms</property>
                                     <style>
-                                      <class name="dim-label"/>
+                                      <class name="dimmed"/>
                                     </style>
                                   </object>
                                 </child>

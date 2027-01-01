@@ -6,6 +6,7 @@
   <requires lib="libadwaita" version="1.8"/>
   <template class="RuleDialog" parent="AdwDialog">
     <property name="content-width">560</property>
+    <property name="default-widget">save_btn</property>
     <property name="title">Add game</property>
     <child>
       <object class="AdwToolbarView">
@@ -20,6 +21,7 @@
             <child type="end">
               <object class="GtkButton" id="save_btn">
                 <property name="label" translatable="yes">Save</property>
+                <property name="receives-default">True</property>
                 <style>
                   <class name="suggested-action"/>
                 </style>

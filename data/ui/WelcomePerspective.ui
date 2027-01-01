@@ -31,7 +31,7 @@
             <property name="label" translatable="yes">Choose a device from the list to configure it</property>
             <property name="margin-bottom">12</property>
             <style>
-              <class name="dim-label"/>
+              <class name="dimmed"/>
             </style>
           </object>
         </child>

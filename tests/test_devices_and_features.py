@@ -1153,11 +1153,8 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
 
                 # Find the target combo in the repo.exe row
                 row = page._rule_rows[0]
-                combo = row.profile_combo
-                self.assertIsInstance(combo, Gtk.ComboBoxText)
-
                 # Initially, only Profile 0 exists
-                initial_targets = [r[1] for r in combo.get_model()]
+                initial_targets = list(row._target_ids)
                 self.assertIn("0", initial_targets)
                 self.assertNotIn("sw:RepoProfile", initial_targets)
 
@@ -1167,16 +1164,14 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
 
                 # Verify the existing game rule row now contains the new profile in its dropdown immediately
                 row2 = page._rule_rows[0]
-                combo2 = row2.profile_combo
-                updated_targets = [r[1] for r in combo2.get_model()]
+                updated_targets = list(row2._target_ids)
                 self.assertIn("sw:RepoProfile", updated_targets)
                 self.assertIn("0", updated_targets)
 
                 # Also verify save_active_as_user_profile automatically refreshes the dropdown
                 page.save_active_as_user_profile("Overwatch2")
                 row3 = page._rule_rows[0]
-                combo3 = row3.profile_combo
-                targets3 = [r[1] for r in combo3.get_model()]
+                targets3 = list(row3._target_ids)
                 self.assertIn("sw:Overwatch2", targets3)
 
     def test_autopilot_macro_button_capture_and_apply(self):
@@ -1227,13 +1222,13 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
 
                 row = page._rule_rows[0]
                 combo = row.profile_combo
-                self.assertEqual(combo.get_active_id(), "0")
+                self.assertIsInstance(combo, Gtk.DropDown)
+                self.assertEqual(row.get_target_id(), "0")
 
-                # In GTK, returning True consumes the scroll event on the ComboBox
-                # so the selection is never scrambled when scrolling the page
+                # Consuming scroll on the dropdown must not scramble selection
                 res = page._on_rule_combo_scrolled(combo, None)
                 self.assertTrue(res)
-                self.assertEqual(combo.get_active_id(), "0")
+                self.assertEqual(row.get_target_id(), "0")
 
     def test_autopilot_missing_profile_placeholder_no_corruption(self):
         """If a rule points to a missing software profile, it should display as missing
@@ -1257,10 +1252,9 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
                 page = AutoPilotPage(dev)
 
                 row = page._rule_rows[0]
-                combo = row.profile_combo
 
-                # The combo should have preserved the missing target ID
-                self.assertEqual(combo.get_active_id(), "sw:NonExistent")
+                # The dropdown should have preserved the missing target ID
+                self.assertEqual(row.get_target_id(), "sw:NonExistent")
                 # And the config on disk should remain untouched
                 saved = autopilot_config.load()
                 self.assertEqual(saved["rules"]["game.exe"], "sw:NonExistent")

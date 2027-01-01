@@ -9,7 +9,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # noqa
+from gi.repository import Adw, GLib, Gtk  # noqa
 
 
 @Gtk.Template(resource_path="/io/github/rilorca/Cheddar/ui/PromptDialog.ui")
@@ -30,6 +30,20 @@ class PromptDialog(Adw.Dialog):
         self.cancel_btn.connect("clicked", lambda *_: self.close())
         self.ok_btn.connect("clicked", self._on_ok)
         self.name_entry.connect("activate", self._on_ok)
+        self.name_entry.connect("notify::text", self._on_text_changed)
+        self.ok_btn.set_sensitive(bool(initial.strip()))
+
+    def _on_text_changed(self, *_args) -> None:
+        self.ok_btn.set_sensitive(bool(self.name_entry.get_text().strip()))
+
+    def present(self, parent=None) -> None:
+        super().present(parent)
+        GLib.idle_add(self._focus_name)
+
+    def _focus_name(self) -> bool:
+        self.name_entry.grab_focus()
+        self.name_entry.select_region(0, -1)
+        return False
 
     def _on_ok(self, *_args) -> None:
         text = self.name_entry.get_text().strip()

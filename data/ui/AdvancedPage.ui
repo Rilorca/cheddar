@@ -50,46 +50,43 @@
                     <property name="spacing">8</property>
                     <property name="valign">center</property>
                     <child>
-                      <object class="GtkBox" id="rate_button_box">
-                        <property name="orientation">horizontal</property>
-                        <property name="valign">center</property>
+                      <object class="AdwToggleGroup" id="rate_group">
+                        <property name="homogeneous">True</property>
                         <child>
-                          <object class="GtkToggleButton" id="rate_125">
-                            <property name="label" translatable="yes">125</property>
-                            <property name="tooltip-text" translatable="yes">125 Hz</property>
+                          <object class="AdwToggle">
+                            <property name="label">125</property>
+                            <property name="name">125</property>
+                            <property name="tooltip" translatable="yes">125 Hz</property>
                           </object>
                         </child>
                         <child>
-                          <object class="GtkToggleButton" id="rate_250">
-                            <property name="group">rate_125</property>
-                            <property name="label" translatable="yes">250</property>
-                            <property name="tooltip-text" translatable="yes">250 Hz</property>
+                          <object class="AdwToggle">
+                            <property name="label">250</property>
+                            <property name="name">250</property>
+                            <property name="tooltip" translatable="yes">250 Hz</property>
                           </object>
                         </child>
                         <child>
-                          <object class="GtkToggleButton" id="rate_500">
-                            <property name="group">rate_125</property>
-                            <property name="label" translatable="yes">500</property>
-                            <property name="tooltip-text" translatable="yes">500 Hz</property>
+                          <object class="AdwToggle">
+                            <property name="label">500</property>
+                            <property name="name">500</property>
+                            <property name="tooltip" translatable="yes">500 Hz</property>
                           </object>
                         </child>
                         <child>
-                          <object class="GtkToggleButton" id="rate_1000">
-                            <property name="group">rate_125</property>
-                            <property name="label" translatable="yes">1000</property>
-                            <property name="tooltip-text" translatable="yes">1000 Hz</property>
+                          <object class="AdwToggle">
+                            <property name="label">1000</property>
+                            <property name="name">1000</property>
+                            <property name="tooltip" translatable="yes">1000 Hz</property>
                           </object>
                         </child>
-                        <style>
-                          <class name="linked"/>
-                        </style>
                       </object>
                     </child>
                     <child>
                       <object class="GtkLabel">
                         <property name="label" translatable="yes">Hz</property>
                         <style>
-                          <class name="dim-label"/>
+                          <class name="dimmed"/>
                         </style>
                       </object>
                     </child>
