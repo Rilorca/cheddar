@@ -1729,6 +1729,217 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
                 for p in patches:
                     p.stop()
 
+    def test_dpi_entry_unsupported_value_snaps_entry_and_scale(self):
+        """Typing an unsupported DPI must snap both entry and scale to the closest stage."""
+        self._ensure_gresource_registered()
+        from cheddar.resolutionrow import ResolutionRow
+
+        resolution = MockRatbagdResolution(
+            0, (400,), is_active=False, resolutions=[400, 800, 1600, 3200]
+        )
+        row = ResolutionRow(resolution, None)
+        row.dpi_entry.set_text("1200")
+        row._on_dpi_entry_activate(row.dpi_entry)
+
+        self.assertEqual(resolution.resolution, (800,))
+        self.assertEqual(row.dpi_entry.get_text(), "800")
+        self.assertEqual(int(row.scale.get_value()), 800)
+        self.assertEqual(row.get_label(), "800")
+
+    def test_button_dialog_respects_action_capabilities(self):
+        """Unsupported mapping types must be disabled in ButtonDialog."""
+        self._ensure_gresource_registered()
+        from cheddar.buttondialog import ButtonDialog, ButtonRow
+
+        button = MockRatbagdButton(2, RatbagdButton.ActionType.BUTTON, 1)
+        button._action_types = [
+            RatbagdButton.ActionType.NONE,
+            RatbagdButton.ActionType.BUTTON,
+        ]
+        dialog = ButtonDialog(button, [button], RatbagDeviceType.MOUSE)
+        try:
+            self.assertFalse(dialog.row_keystroke.get_sensitive())
+            rows = []
+            child = dialog.listbox.get_first_child()
+            while child is not None:
+                if isinstance(child, ButtonRow):
+                    rows.append(child)
+                child = child.get_next_sibling()
+            button_rows = [r for r in rows if r._action_type == RatbagdButton.ActionType.BUTTON]
+            special_rows = [r for r in rows if r._action_type == RatbagdButton.ActionType.SPECIAL]
+            disable_rows = [r for r in rows if r._action_type == RatbagdButton.ActionType.NONE]
+            self.assertTrue(button_rows)
+            self.assertTrue(special_rows)
+            self.assertTrue(disable_rows)
+            self.assertTrue(all(r.get_sensitive() for r in button_rows))
+            self.assertTrue(all(not r.get_sensitive() for r in special_rows))
+            self.assertTrue(disable_rows[0].get_sensitive())
+        finally:
+            dialog.force_close()
+
+    def test_button_dialog_standalone_modifier_stays_normalized_macro(self):
+        """Left Shift must be stored as a normalized MACRO even if KEY is supported."""
+        self._ensure_gresource_registered()
+        from cheddar.buttondialog import ButtonDialog
+
+        button = MockRatbagdButton(2, RatbagdButton.ActionType.BUTTON, 1)
+        self.assertIn(RatbagdButton.ActionType.KEY, button.action_types)
+        dialog = ButtonDialog(button, [button], RatbagDeviceType.MOUSE)
+        try:
+            macro = dialog._current_macro
+            macro.append(RatbagdButton.Macro.KEY_PRESS, 42)
+            macro.append(RatbagdButton.Macro.KEY_RELEASE, 42)
+            macro.accept()
+
+            self.assertEqual(dialog.action_type, RatbagdButton.ActionType.MACRO)
+            self.assertEqual(
+                dialog.mapping.keys,
+                [(1, 42), (1, 0), (2, 0), (2, 42)],
+            )
+        finally:
+            dialog.force_close()
+
+    def test_button_dialog_plain_key_still_collapses_to_key(self):
+        """A regular key tap still uses KEY when the button supports it."""
+        self._ensure_gresource_registered()
+        from cheddar.buttondialog import ButtonDialog
+
+        button = MockRatbagdButton(2, RatbagdButton.ActionType.BUTTON, 1)
+        dialog = ButtonDialog(button, [button], RatbagDeviceType.MOUSE)
+        try:
+            macro = dialog._current_macro
+            macro.append(RatbagdButton.Macro.KEY_PRESS, 18)
+            macro.append(RatbagdButton.Macro.KEY_RELEASE, 18)
+            macro.accept()
+            self.assertEqual(dialog.action_type, RatbagdButton.ActionType.KEY)
+            self.assertEqual(dialog.mapping, 18)
+        finally:
+            dialog.force_close()
+
+    def test_button_dialog_exposes_gshift_second_mode(self):
+        """G600 G-Shift (SECOND_MODE) must be selectable and applied as SPECIAL."""
+        self._ensure_gresource_registered()
+        from cheddar.buttondialog import ButtonDialog, ButtonRow
+
+        button = MockRatbagdButton(5, RatbagdButton.ActionType.MACRO, None)
+        dialog = ButtonDialog(button, [button], RatbagDeviceType.MOUSE)
+        try:
+            row = None
+            child = dialog.listbox.get_first_child()
+            while child is not None:
+                if (
+                    isinstance(child, ButtonRow)
+                    and child._value == RatbagdButton.ActionSpecial.SECOND_MODE
+                ):
+                    row = child
+                    break
+                child = child.get_next_sibling()
+            self.assertIsNotNone(row)
+            dialog._on_row_activated(dialog.listbox, row)
+            self.assertEqual(dialog.action_type, RatbagdButton.ActionType.SPECIAL)
+            self.assertEqual(dialog.mapping, RatbagdButton.ActionSpecial.SECOND_MODE)
+        finally:
+            dialog.force_close()
+
+    def test_g600_gshift_layer_buttons_are_exposed_on_buttons_page(self):
+        """G600's 20 G-Shift buttons must be usable; phantom button 20 hidden."""
+        self._ensure_gresource_registered()
+        from cheddar.buttonspage import ButtonsPage
+
+        buttons = [
+            MockRatbagdButton(i, RatbagdButton.ActionType.BUTTON, (i % 5) + 1)
+            for i in range(41)
+        ]
+        profile = MockRatbagdProfile(
+            0,
+            resolutions=[],
+            buttons=buttons,
+            leds=[],
+            is_active=True,
+        )
+        device = MockRatbagdDevice(
+            "g600_layers", "Logitech G600", "usb:046d:c24a:0", [profile]
+        )
+        page = ButtonsPage(device, profile)
+        try:
+            self.assertTrue(page.layer_box.get_visible())
+            self.assertEqual(len(page._normal_widgets), 20)
+            self.assertEqual(len(page._gshift_widgets), 20)
+            self.assertEqual(
+                set(page._option_buttons),
+                set(range(41)) - {20},
+            )
+            self.assertTrue(all(w.get_visible() for w in page._normal_widgets))
+            self.assertTrue(all(not w.get_visible() for w in page._gshift_widgets))
+
+            page.layer_group.set_active_name("gshift")
+            self.assertTrue(all(not w.get_visible() for w in page._normal_widgets))
+            self.assertTrue(all(w.get_visible() for w in page._gshift_widgets))
+
+            gshift_button = profile.buttons[21]
+            before = page._option_buttons[21].label.get_text()
+            gshift_button.mapping = 4
+            self.assertNotEqual(page._option_buttons[21].label.get_text(), before)
+
+            page.layer_group.set_active_name("normal")
+            self.assertTrue(all(w.get_visible() for w in page._normal_widgets))
+            self.assertTrue(all(not w.get_visible() for w in page._gshift_widgets))
+        finally:
+            page.unparent()
+
+    def test_profile_cycle_special_propagates_by_button_index(self):
+        """Profile-cycle specials must update the same button index on sibling profiles."""
+        self._ensure_gresource_registered()
+        from types import SimpleNamespace
+        from cheddar.buttonspage import ButtonsPage
+
+        def make_profile(active):
+            buttons = [
+                MockRatbagdButton(1, RatbagdButton.ActionType.BUTTON, 2),
+                MockRatbagdButton(0, RatbagdButton.ActionType.BUTTON, 1),
+            ]
+            return MockRatbagdProfile(
+                0 if active else 1,
+                resolutions=[],
+                buttons=buttons,
+                leds=[],
+                is_active=active,
+            )
+
+        profile = make_profile(True)
+        other = make_profile(False)
+        device = MockRatbagdDevice(
+            "cycle_test", "Test Mouse", "usb:046d:0000:0", [profile, other]
+        )
+        page = ButtonsPage(device, profile)
+        try:
+            target_button = next(
+                b for b in profile.buttons if b.index == 0
+            )
+            dialog = SimpleNamespace(
+                action_type=RatbagdButton.ActionType.SPECIAL,
+                mapping=RatbagdButton.ActionSpecial.PROFILE_CYCLE_UP,
+                close=lambda: None,
+            )
+            page._on_dialog_response(dialog, Gtk.ResponseType.APPLY, target_button)
+
+            self.assertEqual(
+                target_button.special,
+                RatbagdButton.ActionSpecial.PROFILE_CYCLE_UP,
+            )
+            other_button = next(b for b in other.buttons if b.index == 0)
+            wrong_button = next(b for b in other.buttons if b.index == 1)
+            self.assertEqual(
+                other_button.special,
+                RatbagdButton.ActionSpecial.PROFILE_CYCLE_UP,
+            )
+            self.assertNotEqual(
+                wrong_button.special,
+                RatbagdButton.ActionSpecial.PROFILE_CYCLE_UP,
+            )
+        finally:
+            page.unparent()
+
     def test_button_dialog_places_keystroke_row_first(self):
         """Send keystroke row must be the first item in ButtonDialog's mapping list."""
         self._ensure_gresource_registered()

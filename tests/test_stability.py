@@ -476,6 +476,160 @@ class TestSeparateLauncherInstalls(unittest.TestCase):
                 dlg.force_close()
 
 
+class TestDeviceCoverageAndHotplug(unittest.TestCase):
+    def test_all_svg_lookup_devices_resolve_to_compatible_svg(self):
+        import configparser
+        import gi
+
+        gi.require_version("Rsvg", "2.0")
+        from gi.repository import Gio, Rsvg
+        from cheddar.svg import get_svg
+
+        raw = Gio.resources_lookup_data(
+            "/io/github/rilorca/Cheddar/svgs/svg-lookup.ini",
+            Gio.ResourceLookupFlags.NONE,
+        ).get_data()
+        config = configparser.ConfigParser()
+        config.optionxform = str
+        config.read_string(raw.decode("utf-8"))
+
+        checked = 0
+        for section in config.sections():
+            for match in config[section]["DeviceMatch"].split(";"):
+                match = match.strip()
+                if not match:
+                    continue
+                model = match if match.count(":") >= 3 else f"{match}:0"
+                handle = Rsvg.Handle.new_from_data(get_svg(model))
+                for layer in ("#Device", "#Buttons", "#LEDs"):
+                    self.assertTrue(
+                        handle.has_sub(layer),
+                        f"{section} / {match} missing {layer}",
+                    )
+                checked += 1
+        self.assertGreater(checked, 100)
+
+    def _make_window_for_hotplug(self, mouse, welcome, visible):
+        from types import SimpleNamespace
+        from cheddar.window import Window
+
+        win = MagicMock(spec=Window)
+        stack = MagicMock()
+        children = {
+            "mouse_perspective": mouse,
+            "welcome_perspective": welcome,
+            "error_perspective": MagicMock(),
+        }
+        stack.get_child_by_name.side_effect = lambda name: children.get(name)
+        stack.get_visible_child_name.return_value = visible
+        win.stack_perspectives = stack
+        win.back_button = MagicMock()
+        win._present_error_perspective = MagicMock()
+        win._present_welcome_perspective = MagicMock()
+        win._ratbag = None
+        return win, SimpleNamespace
+
+    def test_window_removes_device_from_welcome_without_mouse_selected(self):
+        from types import SimpleNamespace
+        from cheddar.window import Window
+
+        dev1 = SimpleNamespace(name="Mouse 1")
+        dev2 = SimpleNamespace(name="Mouse 2")
+        mouse = SimpleNamespace(_device=None)
+        welcome = MagicMock()
+        win, _ = self._make_window_for_hotplug(
+            mouse, welcome, "welcome_perspective"
+        )
+        ratbag = SimpleNamespace(devices=[dev2])
+
+        Window._on_device_removed(win, ratbag, dev1)
+
+        welcome.remove_device.assert_called_once_with(dev1)
+        win._present_error_perspective.assert_not_called()
+        win._present_welcome_perspective.assert_not_called()
+
+    def test_window_removing_active_device_with_remaining_devices_opens_picker(self):
+        from types import SimpleNamespace
+        from cheddar.window import Window
+
+        dev1 = SimpleNamespace(name="Mouse 1")
+        dev2 = SimpleNamespace(name="Mouse 2")
+        mouse = SimpleNamespace(_device=dev1)
+        welcome = MagicMock()
+        win, _ = self._make_window_for_hotplug(
+            mouse, welcome, "mouse_perspective"
+        )
+        ratbag = SimpleNamespace(devices=[dev2])
+
+        Window._on_device_removed(win, ratbag, dev1)
+
+        welcome.remove_device.assert_called_once_with(dev1)
+        win._present_welcome_perspective.assert_called_once_with([dev2])
+        win._present_error_perspective.assert_not_called()
+
+    def test_window_removing_last_device_shows_error(self):
+        from types import SimpleNamespace
+        from cheddar.window import Window
+
+        dev1 = SimpleNamespace(name="Mouse 1")
+        mouse = SimpleNamespace(_device=dev1)
+        welcome = MagicMock()
+        win, _ = self._make_window_for_hotplug(
+            mouse, welcome, "mouse_perspective"
+        )
+        ratbag = SimpleNamespace(devices=[])
+
+        Window._on_device_removed(win, ratbag, dev1)
+
+        win._present_error_perspective.assert_called_once()
+
+    def test_window_handles_hotplug_add(self):
+        from types import SimpleNamespace
+        from cheddar.window import Window
+
+        dev1 = SimpleNamespace(name="Mouse 1")
+        dev2 = SimpleNamespace(name="Mouse 2")
+        mouse = SimpleNamespace(_device=dev1)
+        welcome = MagicMock()
+        win, _ = self._make_window_for_hotplug(
+            mouse, welcome, "welcome_perspective"
+        )
+        ratbag = SimpleNamespace(devices=[dev1, dev2])
+
+        Window._on_device_added(win, ratbag, dev2)
+        welcome.add_device.assert_called_once_with(dev2)
+        win._present_mouse_perspective = MagicMock()
+        win._present_mouse_perspective.assert_not_called()
+
+        win.stack_perspectives.get_visible_child_name.return_value = "mouse_perspective"
+        win.back_button.reset_mock()
+        Window._on_device_added(win, ratbag, dev2)
+        win.back_button.set_visible.assert_called_once_with(True)
+
+    def test_flatpak_process_scan_parses_launcher_identity_tokens(self):
+        import cheddar.autopilot_watcher as watcher
+        from types import SimpleNamespace
+
+        stdout = (
+            "4242\twine64-preloader\tZ:\\home\\rodrigo\\.local\\share\\Steam"
+            "\\steamapps\\common\\Overwatch\\Overwatch.exe\t2357570\t\t\t\n"
+            "5252\twine64-preloader\tC:\\Program Files (x86)\\Overwatch"
+            "\\_retail_\\Overwatch.exe\t\t\t/home/rodrigo/Faugus/battlenet\t\n"
+        )
+        with patch.object(watcher, "is_flatpak", return_value=True), patch.object(
+            watcher.subprocess,
+            "run",
+            return_value=SimpleNamespace(stdout=stdout),
+        ):
+            procs = watcher._scan_processes()
+
+        self.assertIn("steam:2357570:overwatch.exe", procs[4242])
+        self.assertIn(
+            "wineprefix:/home/rodrigo/faugus/battlenet:overwatch.exe",
+            procs[5252],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
 

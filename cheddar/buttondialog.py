@@ -6,6 +6,7 @@ from gettext import gettext as _
 from typing import List, Optional, Tuple, Union
 
 from .ratbagd import (
+    MODIFIER_KEYCODES,
     RatbagdButton,
     RatbagdMacro,
     RatbagDeviceType,
@@ -155,6 +156,13 @@ class ButtonDialog(Adw.Dialog):
         self.listbox.set_placeholder(self.empty_search_placeholder)
 
         i = 1
+        action_types = set(self._button.action_types)
+        button_supported = RatbagdButton.ActionType.BUTTON in action_types
+        special_supported = RatbagdButton.ActionType.SPECIAL in action_types
+        keystroke_supported = any(
+            action in action_types
+            for action in (RatbagdButton.ActionType.MACRO, RatbagdButton.ActionType.KEY)
+        )
         for button in buttons:
             key, name = self._get_button_name_and_description(button)
             row = ButtonRow(
@@ -163,6 +171,7 @@ class ButtonDialog(Adw.Dialog):
                 RatbagdButton.ActionType.BUTTON,
                 button.index + 1,
             )
+            row.set_sensitive(button_supported)
             self.listbox.insert(row, i)
             i += 1
         for key, name in RatbagdButton.SPECIAL_DESCRIPTION.items():
@@ -171,13 +180,15 @@ class ButtonDialog(Adw.Dialog):
             row = ButtonRow(
                 _(name), _("Special mapping"), RatbagdButton.ActionType.SPECIAL, key
             )
+            row.set_sensitive(special_supported)
             self.listbox.insert(row, i)
             i += 1
 
         row = ButtonRow(_("Disable"), _("Other"), RatbagdButton.ActionType.NONE, None)
-        row.set_sensitive(RatbagdButton.ActionType.NONE in self._button.action_types)
+        row.set_sensitive(RatbagdButton.ActionType.NONE in action_types)
         self.listbox.insert(row, i)
         i += 1
+        self.row_keystroke.set_sensitive(keystroke_supported)
 
         if self._action_type == RatbagdButton.ActionType.MACRO:
             self._create_current_macro(macro=self._mapping)
@@ -299,17 +310,24 @@ class ButtonDialog(Adw.Dialog):
         self.label_preview.set_label(current_macro)
 
     def _on_macro_set(self, macro: RatbagdMacro) -> None:
+        keys = list(macro.keys)
+        is_plain_key_tap = (
+            len(keys) == 2
+            and int(keys[0][0]) == int(RatbagdButton.Macro.KEY_PRESS)
+            and int(keys[1][0]) == int(RatbagdButton.Macro.KEY_RELEASE)
+            and keys[0][1] == keys[1][1]
+            and int(keys[0][1]) not in MODIFIER_KEYCODES
+        )
         if (
             RatbagdButton.ActionType.KEY in self._button.action_types
-            and len(macro.keys) == 2
+            and is_plain_key_tap
         ):
             self._action_type = RatbagdButton.ActionType.KEY
-            type_, value = macro.keys[0]
-            self._mapping = value
+            self._mapping = keys[0][1]
         else:
             self._action_type = RatbagdButton.ActionType.MACRO
-            norm_keys = normalize_modifier_macro_keys(list(macro.keys))
-            if norm_keys != list(macro.keys):
+            norm_keys = normalize_modifier_macro_keys(keys)
+            if norm_keys != keys:
                 new_macro = RatbagdMacro()
                 for ktype, kval in norm_keys:
                     new_macro.append(ktype, kval)

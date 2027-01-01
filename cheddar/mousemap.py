@@ -104,7 +104,7 @@ class MouseMap(Gtk.Widget):
         ):
             print("Device SVG is incompatible", file=sys.stderr)
 
-    def add(self, widget: Gtk.Widget, svg_id: str) -> None:
+    def add(self, widget: Gtk.Widget, svg_id: str) -> bool:
         svg_leader = f"{svg_id}-leader"
         if (
             widget is None
@@ -112,7 +112,7 @@ class MouseMap(Gtk.Widget):
             or not self._handle.has_sub(svg_id)
             or not self._handle.has_sub(svg_leader)
         ):
-            return
+            return False
 
         is_left = self._xpath_has_style(svg_leader[1:], "text-align:end")
         child = _MouseMapChild(widget, is_left, svg_id)
@@ -124,6 +124,10 @@ class MouseMap(Gtk.Widget):
         widget.add_controller(motion)
         widget.set_parent(self)
         self.queue_resize()
+        return True
+
+    def has_svg_button(self, svg_id: str) -> bool:
+        return self._handle.has_sub(svg_id) and self._handle.has_sub(f"{svg_id}-leader")
 
     def do_remove(self, widget: Gtk.Widget) -> None:
         if widget is not None:
@@ -154,15 +158,36 @@ class MouseMap(Gtk.Widget):
         width = 2 * bw
         width_svg = self._handle.props.width
         height_svg = self._handle.props.height
+        visible_children = [c for c in self._children if c.widget.get_visible()]
 
-        left_w = max((self._measure_natural(c.widget)[0] for c in self._children if c.is_left), default=0)
-        right_w = max((self._measure_natural(c.widget)[0] for c in self._children if not c.is_left), default=0)
+        left_w = max(
+            (
+                self._measure_natural(c.widget)[0]
+                for c in visible_children
+                if c.is_left
+            ),
+            default=0,
+        )
+        right_w = max(
+            (
+                self._measure_natural(c.widget)[0]
+                for c in visible_children
+                if not c.is_left
+            ),
+            default=0,
+        )
 
         width += left_w + width_svg + right_w + self.spacing
         if left_w > 0 or right_w > 0:
             width += self.spacing
 
-        height = max(height_svg, max((self._measure_natural(c.widget)[1] for c in self._children), default=0)) + 2 * bw
+        height = max(
+            height_svg,
+            max(
+                (self._measure_natural(c.widget)[1] for c in visible_children),
+                default=0,
+            ),
+        ) + 2 * bw
         return int(width), int(height)
 
     def do_measure(self, orientation, for_size):
@@ -252,8 +277,23 @@ class MouseMap(Gtk.Widget):
         bw = self._border_width
         width_svg = self._handle.props.width
         height_svg = self._handle.props.height
-        left_w = max((self._measure_natural(c.widget)[0] for c in self._children if c.is_left), default=0)
-        right_w = max((self._measure_natural(c.widget)[0] for c in self._children if not c.is_left), default=0)
+        visible_children = [c for c in self._children if c.widget.get_visible()]
+        left_w = max(
+            (
+                self._measure_natural(c.widget)[0]
+                for c in visible_children
+                if c.is_left
+            ),
+            default=0,
+        )
+        right_w = max(
+            (
+                self._measure_natural(c.widget)[0]
+                for c in visible_children
+                if not c.is_left
+            ),
+            default=0,
+        )
         total_w = width_svg + (left_w + self.spacing if left_w > 0 else 0) + (right_w + self.spacing if right_w > 0 else 0)
 
         x = (avail_w - total_w - 2 * bw) / 2 + bw + (left_w + self.spacing if left_w > 0 else 0)
@@ -276,5 +316,7 @@ class MouseMap(Gtk.Widget):
             self._handle.render_cairo_sub(highlight_context, self._highlight_element)
             cr.mask_surface(highlight_surface, 0, 0)
         for child in self._children:
+            if not child.widget.get_visible():
+                continue
             self._handle.render_cairo_sub(cr, id=child.svg_path)
             self._handle.render_cairo_sub(cr, id=child.svg_leader)

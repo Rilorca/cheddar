@@ -594,6 +594,14 @@ msgstr "Botones"
 msgid "Reset buttons to sequential 1:1 mapping"
 msgstr "Restablecer botones a su asignación original 1:1"
 
+#: data/ui/ButtonsPage.ui:34
+msgid "Normal"
+msgstr "Normal"
+
+#: data/ui/ButtonsPage.ui:40
+msgid "G-Shift"
+msgstr "G-Shift"
+
 #: data/ui/DeviceRow.ui:26
 msgid "Device"
 msgstr "Dispositivo"

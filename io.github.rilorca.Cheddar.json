@@ -14,7 +14,18 @@
         "--device=dri",
         "--filesystem=xdg-config/cheddar:create",
         "--filesystem=xdg-data/applications:ro",
-        "--filesystem=~/.local/share/applications:ro"
+        "--filesystem=~/.local/share/applications:ro",
+        "--filesystem=~/.local/share/Steam:ro",
+        "--filesystem=~/.steam:ro",
+        "--filesystem=~/.var/app/com.valvesoftware.Steam/.local/share/Steam:ro",
+        "--filesystem=~/.var/app/io.github.Faugus.faugus-launcher:ro",
+        "--filesystem=~/.local/share/faugus-launcher:ro",
+        "--filesystem=~/.config/faugus-launcher:ro",
+        "--filesystem=~/Faugus:ro",
+        "--filesystem=~/.config/lutris:ro",
+        "--filesystem=~/.config/legendary:ro",
+        "--filesystem=~/.config/heroic:ro",
+        "--filesystem=~/.local/share/icons:ro"
     ],
     "modules": [
         {

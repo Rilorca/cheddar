@@ -198,7 +198,7 @@ class ResolutionRow(Gtk.MenuButton):
             self._on_dpi_values_changed(res=closest_res)
 
             with self.scale.handler_block(self._scale_handler):
-                self.scale.set_value(res)
+                self.scale.set_value(closest_res)
         except ValueError:
             entry.set_text(str(self._resolution.resolution[0]))
 

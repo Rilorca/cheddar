@@ -18,7 +18,8 @@ from .util.gobject import connect_signal_with_weak_ref
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, GObject  # noqa
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gtk, GObject  # noqa
 
 
 @Gtk.Template(resource_path="/io/github/rilorca/Cheddar/ui/ButtonsPage.ui")
@@ -28,6 +29,8 @@ class ButtonsPage(Gtk.Box):
     __gtype_name__ = "ButtonsPage"
 
     footer_separator: Gtk.Separator = Gtk.Template.Child()  # type: ignore
+    layer_box: Gtk.Box = Gtk.Template.Child()  # type: ignore
+    layer_group: Adw.ToggleGroup = Gtk.Template.Child()  # type: ignore
     mousemap_box: Gtk.Box = Gtk.Template.Child()  # type: ignore
     resolutions_box: Gtk.Box = Gtk.Template.Child()  # type: ignore
     btn_reset_buttons: Gtk.Button = Gtk.Template.Child()  # type: ignore
@@ -52,29 +55,87 @@ class ButtonsPage(Gtk.Box):
             self.resolutions_box.set_visible(False)
             self.footer_separator.set_visible(False)
 
-        for ratbagd_button in profile.buttons:
-            button = OptionButton()
-            self._on_button_mapping_changed(ratbagd_button, None, button)
-            button.connect("clicked", self._on_button_clicked, ratbagd_button)
-            connect_signal_with_weak_ref(
-                self, ratbagd_button, "notify::mapping", self._on_button_mapping_changed, button
+        self._option_buttons = {}
+        self._normal_widgets = []
+        self._gshift_widgets = []
+
+        buttons = list(profile.buttons)
+        placeable = sorted(
+            (
+                button
+                for button in buttons
+                if self._mousemap.has_svg_button(f"#button{button.index}")
+            ),
+            key=lambda button: button.index,
+        )
+        placeable_indices = {button.index for button in placeable}
+        base_count = len(placeable)
+
+        # G600-style G-Shift layer: buttons after the phantom slot (index ==
+        # base_count) mirror the base buttons one-to-one in the same SVG spots.
+        gshift_by_base: dict[int, RatbagdButton] = {}
+        if base_count:
+            for button in buttons:
+                if button.index in placeable_indices:
+                    continue
+                position = button.index - (base_count + 1)
+                if 0 <= position < base_count:
+                    gshift_by_base.setdefault(placeable[position].index, button)
+
+        for ratbagd_button in placeable:
+            self._normal_widgets.append(
+                self._create_button_widget(
+                    ratbagd_button, ratbagd_button.index, visible=True
+                )
             )
-            connect_signal_with_weak_ref(
-                self, ratbagd_button, "notify::special", self._on_button_mapping_changed, button
+        for base_index, ratbagd_button in sorted(gshift_by_base.items()):
+            self._gshift_widgets.append(
+                self._create_button_widget(ratbagd_button, base_index, visible=False)
             )
-            connect_signal_with_weak_ref(
-                self, ratbagd_button, "notify::macro", self._on_button_mapping_changed, button
-            )
-            connect_signal_with_weak_ref(
-                self, ratbagd_button, "notify::key", self._on_button_mapping_changed, button
-            )
-            connect_signal_with_weak_ref(
-                self, ratbagd_button, "notify::action-type", self._on_button_mapping_changed, button
-            )
-            self._mousemap.add(button, f"#button{ratbagd_button.index}")
-            self._sizegroup.add_widget(button)
+
+        if self._gshift_widgets:
+            self.layer_box.set_visible(True)
+            self.layer_group.set_active_name("normal")
+            self.layer_group.connect("notify::active-name", self._on_layer_changed)
+        else:
+            self.layer_box.set_visible(False)
 
         self.btn_reset_buttons.connect("clicked", self._on_reset_clicked)
+
+    def _create_button_widget(
+        self, ratbagd_button: RatbagdButton, svg_button_index: int, *, visible: bool
+    ) -> OptionButton:
+        button = OptionButton()
+        self._on_button_mapping_changed(ratbagd_button, None, button)
+        button.connect("clicked", self._on_button_clicked, ratbagd_button)
+        connect_signal_with_weak_ref(
+            self, ratbagd_button, "notify::mapping", self._on_button_mapping_changed, button
+        )
+        connect_signal_with_weak_ref(
+            self, ratbagd_button, "notify::special", self._on_button_mapping_changed, button
+        )
+        connect_signal_with_weak_ref(
+            self, ratbagd_button, "notify::macro", self._on_button_mapping_changed, button
+        )
+        connect_signal_with_weak_ref(
+            self, ratbagd_button, "notify::key", self._on_button_mapping_changed, button
+        )
+        connect_signal_with_weak_ref(
+            self, ratbagd_button, "notify::action-type", self._on_button_mapping_changed, button
+        )
+        self._mousemap.add(button, f"#button{svg_button_index}")
+        self._sizegroup.add_widget(button)
+        button.set_visible(visible)
+        self._option_buttons[ratbagd_button.index] = button
+        return button
+
+    def _on_layer_changed(self, *_args) -> None:
+        gshift = self.layer_group.get_active_name() == "gshift"
+        for widget in self._normal_widgets:
+            widget.set_visible(not gshift)
+        for widget in self._gshift_widgets:
+            widget.set_visible(gshift)
+        self._mousemap.queue_resize()
 
     def _on_reset_clicked(self, _btn: Gtk.Button) -> None:
         for button in self._profile.buttons:
@@ -156,7 +217,11 @@ class ButtonsPage(Gtk.Box):
                     for profile in self._device.profiles:
                         if profile is self._profile:
                             continue
-                        profile.buttons[index].special = dialog.mapping
+                        other = next(
+                            (b for b in profile.buttons if b.index == index), None
+                        )
+                        if other is not None:
+                            other.special = dialog.mapping
         dialog.close()
 
     def _find_button_type(self, button_type: int) -> Optional[RatbagdButton]:

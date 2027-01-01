@@ -24,6 +24,29 @@
         <property name="orientation">horizontal</property>
         <property name="spacing">12</property>
         <child>
+          <object class="GtkBox" id="layer_box">
+            <property name="valign">center</property>
+            <property name="visible">False</property>
+            <child>
+              <object class="AdwToggleGroup" id="layer_group">
+                <property name="homogeneous">True</property>
+                <child>
+                  <object class="AdwToggle">
+                    <property name="label" translatable="yes">Normal</property>
+                    <property name="name">normal</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="AdwToggle">
+                    <property name="label" translatable="yes">G-Shift</property>
+                    <property name="name">gshift</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
           <object class="GtkBox" id="resolutions_box">
             <property name="orientation">horizontal</property>
             <property name="valign">center</property>

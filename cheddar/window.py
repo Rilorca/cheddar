@@ -201,35 +201,61 @@ class Window(Adw.ApplicationWindow):
         self._start_reconnect_timer()
 
     def _on_device_added(self, ratbag: Ratbagd, device: RatbagdDevice) -> None:
+        welcome_perspective = self.stack_perspectives.get_child_by_name(
+            "welcome_perspective"
+        )
+        visible = self.stack_perspectives.get_visible_child_name()
+
+        if visible == "welcome_perspective" and welcome_perspective is not None:
+            welcome_perspective.add_device(device)
+            return
+
         if len(ratbag.devices) == 1:
             self._present_mouse_perspective(ratbag.devices[0])
-        elif self.stack_perspectives.get_visible_child_name() == "welcome_perspective":
-            welcome_perspective: WelcomePerspective = self._get_child(
-                "welcome_perspective"
-            )  # type: ignore
-            welcome_perspective.add_device(device)
-        elif len(ratbag.devices) > 1 and len(ratbag.devices) > 0:
-            # More than one device connected: notify via back button availability
-            self.back_button.set_visible(True)
+        elif len(ratbag.devices) > 1:
+            if visible == "mouse_perspective":
+                # More than one device connected: allow going back to the picker.
+                self.back_button.set_visible(True)
+            else:
+                self._present_welcome_perspective(ratbag.devices)
 
     def _on_device_removed(self, ratbag: Ratbagd, device: RatbagdDevice) -> None:
-        mouse_perspective: MousePerspective = self._get_child("mouse_perspective")  # type: ignore
-
-        if device is mouse_perspective.device:
-            self._present_error_perspective(
-                _("Your device disconnected!"),
-                _("Please make sure your device is plugged in"),
-            )
-        elif self.stack_perspectives.get_visible_child_name() == "welcome_perspective":
-            welcome_perspective: WelcomePerspective = self._get_child(
-                "welcome_perspective"
-            )  # type: ignore
+        welcome_perspective = self.stack_perspectives.get_child_by_name(
+            "welcome_perspective"
+        )
+        if welcome_perspective is not None:
             welcome_perspective.remove_device(device)
-            if len(ratbag.devices) == 0:
+
+        mouse_perspective = self.stack_perspectives.get_child_by_name(
+            "mouse_perspective"
+        )
+        current_device = (
+            getattr(mouse_perspective, "_device", None)
+            if mouse_perspective is not None
+            else None
+        )
+        remaining = list(ratbag.devices)
+
+        if device is current_device:
+            if remaining:
+                self._present_welcome_perspective(remaining)
+            else:
+                self._present_error_perspective(
+                    _("Your device disconnected!"),
+                    _("Please make sure your device is plugged in"),
+                )
+            return
+
+        if self.stack_perspectives.get_visible_child_name() == "welcome_perspective":
+            if not remaining:
                 self._present_error_perspective(
                     _("Cannot find any devices"),
                     _("Please make sure your device is supported and plugged in"),
                 )
+            return
+
+        if self._ratbag is not None:
+            self.back_button.set_visible(len(remaining) > 1)
 
     def _add_perspective(self, perspective, ratbag: Optional[Ratbagd]) -> None:
         self.stack_perspectives.add_named(perspective, perspective.name)
