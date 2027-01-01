@@ -500,6 +500,12 @@ class TestGameCatalog(unittest.TestCase):
         jump_row = next(r for r in game_rows if r._game_action.name == "Jump")
         self.assertIn("Movement", jump_row._section)
         self.assertEqual(jump_row.description, "Jump")
+        self.assertEqual(jump_row.detail, "Space")
+        self.assertTrue(jump_row.detail_label.get_visible())
+        self.assertEqual(
+            game_catalog.describe_keystrokes(("LSHIFT", "LCTRL", "C")),
+            "Shift + Ctrl + C",
+        )
         dialog._on_row_activated(dialog.listbox, jump_row)
         self.assertEqual(dialog.action_type, RatbagdButton.ActionType.MACRO)
         self.assertEqual(

@@ -1986,26 +1986,35 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
         finally:
             page.unparent()
 
-    def test_button_dialog_places_keystroke_row_first(self):
-        """Send keystroke row must be the first item in ButtonDialog's mapping list."""
+    def test_button_dialog_keystroke_action_is_separate_from_mapping_list(self):
+        """The custom keystroke action is its own prominent button, not a list row."""
         self._ensure_gresource_registered()
         from cheddar.buttondialog import ButtonDialog
 
         prof = self._make_profile(0, active_res=0, is_active=True)
         dialog = ButtonDialog(prof.buttons[2], prof.buttons, RatbagDeviceType.MOUSE)
         try:
+            self.assertIsInstance(dialog.row_keystroke, Gtk.Button)
+            self.assertIsNotNone(dialog.row_keystroke.get_parent())
+            self.assertNotIn("boxed-list", dialog.row_keystroke.get_css_classes())
+            self.assertIn("card", dialog.row_keystroke.get_css_classes())
             children = []
             c = dialog.listbox.get_first_child()
             while c is not None:
                 children.append(c)
                 c = c.get_next_sibling()
             self.assertGreater(len(children), 1)
-            self.assertIs(children[0], dialog.row_keystroke)
+            self.assertNotIn(dialog.row_keystroke, children)
             dialog.listbox.invalidate_headers()
             dialog._listbox_header_func(children[0], None)
-            dialog._listbox_header_func(children[1], children[0])
-            self.assertIsNone(children[0].get_header())
-            self.assertIsNotNone(children[1].get_header())
+            self.assertIsNotNone(children[0].get_header())
+            other_section = next(
+                (c for c in children[1:] if c._section != children[0]._section),
+                None,
+            )
+            if other_section is not None:
+                dialog._listbox_header_func(other_section, children[0])
+                self.assertIsNotNone(other_section.get_header())
         finally:
             dialog.close()
 

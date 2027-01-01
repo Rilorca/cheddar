@@ -21,6 +21,19 @@
           </object>
         </child>
         <child>
+          <object class="GtkLabel" id="detail_label">
+            <property name="ellipsize">end</property>
+            <property name="max-width-chars">32</property>
+            <property name="margin-start">8</property>
+            <property name="valign">center</property>
+            <property name="visible">False</property>
+            <property name="xalign">1</property>
+            <style>
+              <class name="dimmed"/>
+            </style>
+          </object>
+        </child>
+        <child>
           <object class="GtkImage" id="check_icon">
             <property name="icon-name">object-select-symbolic</property>
             <property name="valign">center</property>

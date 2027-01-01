@@ -481,6 +481,22 @@ def format_keystrokes(keystrokes: Tuple[str, ...]) -> str:
     return "+".join(keystrokes)
 
 
+def describe_keystrokes(keystrokes: Tuple[str, ...]) -> str:
+    """Readable label for the real keys a game action sends."""
+    keys = macro_keys_for_keystrokes(list(keystrokes))
+    if not keys:
+        return format_keystrokes(keystrokes)
+    macro = RatbagdMacro()
+    for ktype, kval in keys:
+        macro.append(ktype, kval)
+    try:
+        from .keyhumanize import humanize_macro
+
+        return humanize_macro(macro)
+    except Exception:
+        return format_keystrokes(keystrokes)
+
+
 def _profile_matches_rule_target(
     profile, device, target, active_name: Optional[str], slot: int
 ) -> bool:

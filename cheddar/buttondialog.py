@@ -28,6 +28,7 @@ class ButtonRow(Gtk.ListBoxRow):
     __gtype_name__ = "ButtonRow"
 
     description_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
+    detail_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
     check_icon: Gtk.Image = Gtk.Template.Child()  # type: ignore
 
     def __init__(
@@ -38,6 +39,7 @@ class ButtonRow(Gtk.ListBoxRow):
         value: Union[int, RatbagdButton.ActionSpecial, None],
         *args,
         game_action=None,
+        detail: str = "",
         **kwargs,
     ) -> None:
         super().__init__(*args, **kwargs)
@@ -47,11 +49,17 @@ class ButtonRow(Gtk.ListBoxRow):
         self._game_action = game_action
 
         self.description_label.set_text(description)
+        self.detail_label.set_text(detail)
+        self.detail_label.set_visible(bool(detail))
         self.check_icon.set_visible(False)
 
     @GObject.Property
     def description(self) -> str:
         return self.description_label.get_text()
+
+    @GObject.Property
+    def detail(self) -> str:
+        return self.detail_label.get_text()
 
 
 @Gtk.Template(resource_path="/io/github/rilorca/Cheddar/ui/ButtonDialog.ui")
@@ -76,7 +84,7 @@ class ButtonDialog(Adw.Dialog):
     listbox: Gtk.ListBox = Gtk.Template.Child()  # type: ignore
     radio_left_handed: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
     radio_right_handed: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
-    row_keystroke: Gtk.ListBoxRow = Gtk.Template.Child()  # type: ignore
+    row_keystroke: Gtk.Button = Gtk.Template.Child()  # type: ignore
     row_keystroke_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
     keystroke_check: Gtk.Image = Gtk.Template.Child()  # type: ignore
     search_bar: Gtk.SearchBar = Gtk.Template.Child()  # type: ignore
@@ -124,6 +132,7 @@ class ButtonDialog(Adw.Dialog):
         self.cancel.connect("clicked", lambda *_: self.response(Gtk.ResponseType.CANCEL))
         self.apply.connect("clicked", self._on_apply_clicked)
         self.listbox.connect("row-activated", self._on_row_activated)
+        self.row_keystroke.connect("clicked", self._on_custom_keystroke_clicked)
         self.radio_left_handed.connect("toggled", self._on_primary_mode_toggled)
         self.radio_right_handed.connect("toggled", self._on_primary_mode_toggled)
         self.search_entry.connect("notify::text", lambda o, p: self.listbox.invalidate_filter())
@@ -159,7 +168,7 @@ class ButtonDialog(Adw.Dialog):
         self.listbox.set_filter_func(self._listbox_filter_func)
         self.listbox.set_placeholder(self.empty_search_placeholder)
 
-        i = 1
+        i = 0
         action_types = set(self._button.action_types)
         button_supported = RatbagdButton.ActionType.BUTTON in action_types
         special_supported = RatbagdButton.ActionType.SPECIAL in action_types
@@ -178,6 +187,7 @@ class ButtonDialog(Adw.Dialog):
                     RatbagdButton.ActionType.MACRO,
                     None,
                     game_action=action,
+                    detail=game_catalog.describe_keystrokes(action.keystrokes),
                 )
                 row.set_tooltip_text(game_catalog.format_keystrokes(action.keystrokes))
                 plain_key = len(action.macro_keys) == 2
@@ -257,15 +267,7 @@ class ButtonDialog(Adw.Dialog):
         self._current_macro.connect("notify::keys", self._on_macro_updated)
 
     def _listbox_header_func(self, row: ButtonRow, before: Optional[ButtonRow]) -> None:
-        if row == self.row_keystroke:
-            row.set_header(None)
-            return
-
-        add_header = (
-            True
-            if before is None or before == self.row_keystroke
-            else row._section != before._section
-        )
+        add_header = True if before is None else row._section != before._section
 
         if not add_header:
             row.set_header(None)
@@ -283,12 +285,12 @@ class ButtonDialog(Adw.Dialog):
         if not self.search_entry.get_text():
             return True
 
-        if row is not self.row_keystroke and hasattr(row, "description"):
-            description = row.description.casefold()
-        elif row is self.row_keystroke:
-            description = self.row_keystroke_label.get_label().casefold()
-        else:
+        if not hasattr(row, "description"):
             return False
+        parts = [row.description]
+        if hasattr(row, "detail"):
+            parts.append(row.detail)
+        description = " ".join(parts).casefold()
         search = self.search_entry.get_text().casefold()
 
         return all(term in description for term in search.split(" "))
@@ -372,13 +374,14 @@ class ButtonDialog(Adw.Dialog):
                 self._mapping = macro
         self._update_selection_checks()
 
+    def _on_custom_keystroke_clicked(self, *_args) -> None:
+        self._create_current_macro()
+        self.stack.set_visible_child_name("capture")
+        self.label_preview.set_can_focus(True)
+        self.label_preview.grab_focus()
+
     def _on_row_activated(self, _listbox: Gtk.ListBox, row: ButtonRow) -> None:
-        if row == self.row_keystroke:
-            self._create_current_macro()
-            self.stack.set_visible_child_name("capture")
-            self.label_preview.set_can_focus(True)
-            self.label_preview.grab_focus()
-        elif row._game_action is not None:
+        if row._game_action is not None:
             macro = RatbagdMacro()
             for ktype, kval in row._game_action.macro_keys:
                 macro.append(ktype, kval)

@@ -916,6 +916,9 @@ msgstr "Grafitis"
 msgid "Miscellaneous"
 msgstr "Varios"
 
+msgid "Record a custom key combination for this button"
+msgstr "Graba una combinación de teclas personalizada para este botón"
+
 #~ msgid "Piper"
 #~ msgstr "Piper"
 
