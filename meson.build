@@ -163,6 +163,13 @@ test(
 )
 
 test(
+  'overwatch-profile-signal-tests',
+  py3,
+  args : [join_paths(meson.current_source_dir(), 'tests/test_overwatch_profile_signals.py')],
+  env : env_test,
+)
+
+test(
   'device-and-feature-tests',
   py3,
   args : [join_paths(meson.current_source_dir(), 'tests/test_devices_and_features.py')],

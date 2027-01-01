@@ -324,7 +324,7 @@ class AutoPilotWatcher:
 
         if target != self._active_profile:
             self._active_profile = target
-            logger.info("AutoPilot: '%s' → profile %d", label, target)
+            logger.info("AutoPilot: '%s' → profile %s", label, target)
             try:
                 self._on_switch(target, label)
             except Exception as exc:
