@@ -238,6 +238,12 @@ class AutoPilotPage(Adw.PreferencesPage):
     startup_row: Adw.SwitchRow = Gtk.Template.Child()  # type: ignore
     notifications_row: Adw.SwitchRow = Gtk.Template.Child()  # type: ignore
     glass_row: Adw.SwitchRow = Gtk.Template.Child()  # type: ignore
+    glass_transparency_row: Adw.ActionRow = Gtk.Template.Child()  # type: ignore
+    glass_transparency_scale: Gtk.Scale = Gtk.Template.Child()  # type: ignore
+    glass_transparency_value: Gtk.Label = Gtk.Template.Child()  # type: ignore
+    glass_blur_row: Adw.ActionRow = Gtk.Template.Child()  # type: ignore
+    glass_blur_scale: Gtk.Scale = Gtk.Template.Child()  # type: ignore
+    glass_blur_value: Gtk.Label = Gtk.Template.Child()  # type: ignore
 
     def __init__(self, device: RatbagdDevice) -> None:
         super().__init__()
@@ -247,11 +253,18 @@ class AutoPilotPage(Adw.PreferencesPage):
         self._editing_name: Optional[str] = None
         self._rule_rows: List[GameRuleRow] = []
         self._placeholder_row: Optional[Adw.ActionRow] = None
+        self._glass_save_source: int = 0
 
         self._toggle = self.enabled_row
         self._startup_toggle = self.startup_row
         self._notifications_toggle = self.notifications_row
         self._glass_toggle = self.glass_row
+        self._glass_transparency_row = self.glass_transparency_row
+        self._glass_transparency_scale = self.glass_transparency_scale
+        self._glass_transparency_value = self.glass_transparency_value
+        self._glass_blur_row = self.glass_blur_row
+        self._glass_blur_scale = self.glass_blur_scale
+        self._glass_blur_value = self.glass_blur_value
 
         self._toggle.set_active(self._config.get("enabled", False))
         self._toggle.connect("notify::active", self._on_toggle_changed)
@@ -263,6 +276,22 @@ class AutoPilotPage(Adw.PreferencesPage):
         self._notifications_toggle.connect("notify::active", self._on_notifications_toggled)
         self._glass_toggle.set_active(self._config.get("glass_effect", False))
         self._glass_toggle.connect("notify::active", self._on_glass_toggled)
+        self._glass_transparency_scale.set_value(
+            appearance.normalize_transparency(
+                self._config.get("glass_transparency", appearance.DEFAULT_TRANSPARENCY)
+            )
+        )
+        self._glass_blur_scale.set_value(
+            appearance.normalize_blur(
+                self._config.get("glass_blur", appearance.DEFAULT_BLUR)
+            )
+        )
+        self._update_glass_labels()
+        self._update_glass_sensitivity()
+        self._glass_transparency_scale.connect(
+            "value-changed", self._on_glass_transparency_changed
+        )
+        self._glass_blur_scale.connect("value-changed", self._on_glass_blur_changed)
 
         self.add_game_row.connect("activated", self._on_add_rule)
 
@@ -514,10 +543,7 @@ class AutoPilotPage(Adw.PreferencesPage):
         self._config["notifications_enabled"] = row.get_active()
         cfg_save(self._config)
 
-    def _on_glass_toggled(self, row: Adw.SwitchRow, _pspec) -> None:
-        enabled = bool(row.get_active())
-        self._config["glass_effect"] = enabled
-        cfg_save(self._config)
+    def _glass_windows(self) -> List:
         windows = []
         app = Gio.Application.get_default()
         if app is not None:
@@ -525,8 +551,60 @@ class AutoPilotPage(Adw.PreferencesPage):
         root = self.get_root()
         if root is not None and root not in windows:
             windows.append(root)
-        for window in windows:
-            appearance.apply_window_glass(window, enabled)
+        return windows
+
+    def _apply_glass(self) -> None:
+        enabled = bool(self._glass_toggle.get_active())
+        transparency = int(round(self._glass_transparency_scale.get_value()))
+        blur = int(round(self._glass_blur_scale.get_value()))
+        for window in self._glass_windows():
+            appearance.apply_window_glass(window, enabled, transparency, blur)
+
+    def _update_glass_labels(self) -> None:
+        transparency = int(round(self._glass_transparency_scale.get_value()))
+        blur = int(round(self._glass_blur_scale.get_value()))
+        self._glass_transparency_value.set_text(f"{transparency} %")
+        self._glass_blur_value.set_text(f"{blur} px")
+
+    def _update_glass_sensitivity(self) -> None:
+        enabled = bool(self._glass_toggle.get_active())
+        self._glass_transparency_row.set_sensitive(enabled)
+        self._glass_blur_row.set_sensitive(enabled)
+
+    def _schedule_glass_save(self) -> None:
+        if self._glass_save_source:
+            GLib.source_remove(self._glass_save_source)
+        self._glass_save_source = GLib.timeout_add(250, self._flush_glass_save)
+
+    def _flush_glass_save(self) -> bool:
+        self._glass_save_source = 0
+        cfg_save(self._config)
+        return GLib.SOURCE_REMOVE
+
+    def _save_glass_config(self) -> None:
+        if self._glass_save_source:
+            GLib.source_remove(self._glass_save_source)
+            self._glass_save_source = 0
+        cfg_save(self._config)
+
+    def _on_glass_toggled(self, row: Adw.SwitchRow, _pspec) -> None:
+        enabled = bool(row.get_active())
+        self._config["glass_effect"] = enabled
+        cfg_save(self._config)
+        self._update_glass_sensitivity()
+        self._apply_glass()
+
+    def _on_glass_transparency_changed(self, scale: Gtk.Scale) -> None:
+        self._config["glass_transparency"] = int(round(scale.get_value()))
+        self._update_glass_labels()
+        self._apply_glass()
+        self._schedule_glass_save()
+
+    def _on_glass_blur_changed(self, scale: Gtk.Scale) -> None:
+        self._config["glass_blur"] = int(round(scale.get_value()))
+        self._update_glass_labels()
+        self._apply_glass()
+        self._schedule_glass_save()
 
     def _on_toggle_changed(self, row: Adw.SwitchRow, _param) -> None:
         active = row.get_active()

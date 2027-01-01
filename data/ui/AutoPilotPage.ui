@@ -52,7 +52,83 @@
             <property name="title" translatable="yes">Transparent glass background</property>
           </object>
         </child>
+        <child>
+          <object class="AdwActionRow" id="glass_transparency_row">
+            <property name="title" translatable="yes">Transparency</property>
+            <child type="suffix">
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkScale" id="glass_transparency_scale">
+                    <property name="adjustment">adjustment_glass_transparency</property>
+                    <property name="digits">0</property>
+                    <property name="draw-value">false</property>
+                    <property name="round-digits">0</property>
+                    <property name="valign">center</property>
+                    <property name="width-request">180</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="glass_transparency_value">
+                    <property name="label">65 %</property>
+                    <property name="width-chars">6</property>
+                    <property name="xalign">1</property>
+                    <style>
+                      <class name="dimmed"/>
+                    </style>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow" id="glass_blur_row">
+            <property name="title" translatable="yes">Blur</property>
+            <child type="suffix">
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkScale" id="glass_blur_scale">
+                    <property name="adjustment">adjustment_glass_blur</property>
+                    <property name="digits">0</property>
+                    <property name="draw-value">false</property>
+                    <property name="round-digits">0</property>
+                    <property name="valign">center</property>
+                    <property name="width-request">180</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="glass_blur_value">
+                    <property name="label">24 px</property>
+                    <property name="width-chars">6</property>
+                    <property name="xalign">1</property>
+                    <style>
+                      <class name="dimmed"/>
+                    </style>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
       </object>
     </child>
   </template>
+  <object class="GtkAdjustment" id="adjustment_glass_transparency">
+    <property name="lower">0</property>
+    <property name="page-increment">5</property>
+    <property name="step-increment">1</property>
+    <property name="upper">85</property>
+    <property name="value">65</property>
+  </object>
+  <object class="GtkAdjustment" id="adjustment_glass_blur">
+    <property name="lower">0</property>
+    <property name="page-increment">8</property>
+    <property name="step-increment">1</property>
+    <property name="upper">64</property>
+    <property name="value">24</property>
+  </object>
 </interface>

@@ -47,8 +47,12 @@ class Window(Adw.ApplicationWindow):
         self._force_close: bool = False
         self._cleanup_done: bool = False
 
+        config = autopilot_cfg.load()
         appearance.apply_window_glass(
-            self, bool(autopilot_cfg.load().get("glass_effect", False))
+            self,
+            bool(config.get("glass_effect", False)),
+            config.get("glass_transparency", appearance.DEFAULT_TRANSPARENCY),
+            config.get("glass_blur", appearance.DEFAULT_BLUR),
         )
         self._add_perspective(ErrorPerspective(), None)
         self.back_button.connect("clicked", self._on_back_clicked)

@@ -1230,6 +1230,53 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
                 self.assertTrue(res)
                 self.assertEqual(row.get_target_id(), "0")
 
+    def test_autopilot_glass_sliders_update_config_and_windows(self):
+        from cheddar.autopilotpage import AutoPilotPage
+        from cheddar import autopilot_config
+
+        prof = self._make_profile(0, active_res=0, is_active=True)
+        dev = self._make_device([prof])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg_file = os.path.join(tmpdir, "config.json")
+            store_file = os.path.join(tmpdir, "profiles.json")
+            with patch("cheddar.autopilot_config._CONFIG_FILE", cfg_file), \
+                 patch("cheddar.autopilotpage.is_daemon_service_active", return_value=False), \
+                 patch("cheddar.autopilotpage.autostart.is_autostart_enabled", return_value=False), \
+                 patch("cheddar.autopilot_profiles._STORE_FILE", store_file), \
+                 patch("cheddar.autopilot_profiles._STORE_DIR", tmpdir):
+                page = AutoPilotPage(dev)
+                window = Gtk.Window()
+                window.set_child(page)
+                try:
+                    self.assertFalse(page._glass_transparency_row.get_sensitive())
+                    self.assertEqual(page._glass_transparency_value.get_text(), "65 %")
+                    self.assertEqual(page._glass_blur_value.get_text(), "24 px")
+
+                    with patch(
+                        "cheddar.autopilotpage.appearance.apply_window_glass"
+                    ) as apply:
+                        page.glass_row.set_active(True)
+                        apply.assert_called_with(window, True, 65, 24)
+                        self.assertTrue(page._glass_transparency_row.get_sensitive())
+
+                        page._glass_transparency_scale.set_value(80)
+                        apply.assert_called_with(window, True, 80, 24)
+                        self.assertEqual(page._glass_transparency_value.get_text(), "80 %")
+
+                        page._glass_blur_scale.set_value(0)
+                        apply.assert_called_with(window, True, 80, 0)
+                        self.assertEqual(page._glass_blur_value.get_text(), "0 px")
+
+                    page._save_glass_config()
+                    saved = autopilot_config.load()
+                    self.assertTrue(saved["glass_effect"])
+                    self.assertEqual(saved["glass_transparency"], 80)
+                    self.assertEqual(saved["glass_blur"], 0)
+                finally:
+                    page._save_glass_config()
+                    window.destroy()
+
     def test_autopilot_missing_profile_placeholder_no_corruption(self):
         """If a rule points to a missing software profile, it should display as missing
         rather than crashing or resetting to profile 0."""

@@ -943,6 +943,8 @@ class TestAppearance(unittest.TestCase):
         )
         css = appearance._css_text()
         self.assertIn("window.cheddar-glass", css)
+        self.assertIn("alpha(@window_bg_color, 0.35)", css)
+        self.assertIn("alpha(@window_bg_color, 0.42)", css)
         self.assertEqual("backdrop-filter" in css, appearance.supports_backdrop_blur())
         window = Gtk.Window()
         try:
@@ -953,10 +955,32 @@ class TestAppearance(unittest.TestCase):
         finally:
             window.destroy()
 
-    def test_glass_config_default_off(self):
+    def test_glass_css_adjusts_transparency_and_blur(self):
+        from cheddar import appearance
+
+        css = appearance._css_text(transparency=85, blur=0)
+        self.assertIn("alpha(@window_bg_color, 0.15)", css)
+        self.assertIn("alpha(@window_bg_color, 0.22)", css)
+        self.assertNotIn("backdrop-filter", css)
+
+        css = appearance._css_text(transparency=0, blur=64)
+        self.assertIn("alpha(@window_bg_color, 1.00)", css)
+        if appearance.supports_backdrop_blur():
+            self.assertIn("backdrop-filter: blur(64px)", css)
+
+        self.assertEqual(appearance.normalize_transparency(-10), 0)
+        self.assertEqual(appearance.normalize_transparency(200), 85)
+        self.assertEqual(appearance.normalize_transparency("bad"), 65)
+        self.assertEqual(appearance.normalize_blur(-5), 0)
+        self.assertEqual(appearance.normalize_blur(200), 64)
+        self.assertEqual(appearance.normalize_blur("bad"), 24)
+
+    def test_glass_config_defaults(self):
         from cheddar import autopilot_config
 
         self.assertFalse(autopilot_config._DEFAULTS.get("glass_effect", True))
+        self.assertEqual(autopilot_config._DEFAULTS.get("glass_transparency"), 65)
+        self.assertEqual(autopilot_config._DEFAULTS.get("glass_blur"), 24)
 
 
 class TestFlatpakPackaging(unittest.TestCase):
