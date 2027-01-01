@@ -537,12 +537,12 @@ msgid "Search mappings"
 msgstr "Buscar asignaciones"
 
 #: data/ui/ButtonDialog.ui:83
-msgid "Capture a macro for this button"
-msgstr "Capturar una macro para este botón"
+msgid "Record a key combination for this button"
+msgstr "Graba una combinación de teclas para este botón"
 
 #: data/ui/ButtonDialog.ui:95
-msgid "Send keystroke"
-msgstr "Enviar pulsación de teclas"
+msgid "Record key combination"
+msgstr "Grabar combinación de teclas"
 
 #: data/ui/ButtonDialog.ui:141
 msgid "Enter a new key sequence for the macro."
@@ -916,8 +916,8 @@ msgstr "Grafitis"
 msgid "Miscellaneous"
 msgstr "Varios"
 
-msgid "Record a custom key combination for this button"
-msgstr "Graba una combinación de teclas personalizada para este botón"
+msgid "Press the keys you want to assign to this button"
+msgstr "Presiona las teclas que quieras asignar a este botón"
 
 #~ msgid "Piper"
 #~ msgstr "Piper"
