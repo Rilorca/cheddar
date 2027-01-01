@@ -13,6 +13,10 @@ LEGACY_FILENAME = "cheddar.desktop"
 
 
 def _get_autostart_dir() -> str:
+    # Flatpak sets XDG_CONFIG_HOME to the app-private ~/.var/app/<id>/config,
+    # which the host desktop environment does not read for XDG autostart.
+    if is_flatpak():
+        return os.path.join(os.path.expanduser("~/.config"), "autostart")
     config_home = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
     return os.path.join(config_home, "autostart")
 

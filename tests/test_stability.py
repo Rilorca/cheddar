@@ -131,6 +131,25 @@ class TestAutostart(unittest.TestCase):
                 self.assertFalse(autostart.is_autostart_enabled())
                 self.assertFalse(os.path.isfile(test_autostart_file))
 
+    def test_flatpak_autostart_uses_host_config_dir(self):
+        """Flatpak's XDG_CONFIG_HOME is app-private; autostart must target host."""
+        with patch("cheddar.autostart.is_flatpak", return_value=True), patch.dict(
+            os.environ, {"XDG_CONFIG_HOME": "/tmp/flatpak-app-config"}
+        ):
+            self.assertEqual(
+                autostart._get_autostart_dir(),
+                os.path.join(os.path.expanduser("~/.config"), "autostart"),
+            )
+
+    def test_native_autostart_honors_xdg_config_home(self):
+        with patch("cheddar.autostart.is_flatpak", return_value=False), patch.dict(
+            os.environ, {"XDG_CONFIG_HOME": "/tmp/custom-config"}
+        ):
+            self.assertEqual(
+                autostart._get_autostart_dir(),
+                os.path.join("/tmp/custom-config", "autostart"),
+            )
+
 
 class TestAutoPilotWatcherStability(unittest.TestCase):
     """Unit tests for AutoPilotWatcher exception resilience."""
