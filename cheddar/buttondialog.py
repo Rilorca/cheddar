@@ -171,7 +171,7 @@ class ButtonDialog(Adw.Dialog):
             for action in actions:
                 section = game_name
                 if action.category:
-                    section = f"{game_name} · {action.category}"
+                    section = f"{game_name} · {_(action.category)}"
                 row = ButtonRow(
                     _(action.name),
                     section,

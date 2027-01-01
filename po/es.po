@@ -901,6 +901,21 @@ msgstr "Mostrar/ocultar gráfico de red"
 msgid "Toggle UI"
 msgstr "Mostrar/ocultar interfaz"
 
+msgid "Movement"
+msgstr "Movimiento"
+
+msgid "Weapon & Abilities"
+msgstr "Arma y habilidades"
+
+msgid "Communication"
+msgstr "Comunicación"
+
+msgid "Sprays"
+msgstr "Grafitis"
+
+msgid "Miscellaneous"
+msgstr "Varios"
+
 #~ msgid "Piper"
 #~ msgstr "Piper"
 
