@@ -13,7 +13,11 @@ from gi.repository import Gdk, GObject, Gtk, Adw  # noqa
 
 @Gtk.Template(resource_path="/io/github/rilorca/Cheddar/ui/LedDialog.ui")
 class LedDialog(Adw.Dialog):
-    """Dialog to configure LED effects using native GTK4/Libadwaita widgets."""
+    """LED configuration with a single-choice mode selector and global controls.
+
+    Color, brightness and effect duration are shared across modes (solid,
+    cycle, breathing). The Off mode shows only its status page.
+    """
 
     __gtype_name__ = "LedDialog"
 
@@ -24,11 +28,13 @@ class LedDialog(Adw.Dialog):
     adjustment_brightness: Gtk.Adjustment = Gtk.Template.Child()  # type: ignore
     adjustment_effect_duration: Gtk.Adjustment = Gtk.Template.Child()  # type: ignore
     colorbutton: Gtk.ColorDialogButton = Gtk.Template.Child()  # type: ignore
-    solid_colorbutton: Gtk.ColorDialogButton = Gtk.Template.Child()  # type: ignore
     led_off_image: Gtk.Image = Gtk.Template.Child()  # type: ignore
-    duration_scale_cycle: Gtk.Scale = Gtk.Template.Child()  # type: ignore
-    duration_scale_breath: Gtk.Scale = Gtk.Template.Child()  # type: ignore
+    mode_group: Adw.ToggleGroup = Gtk.Template.Child()  # type: ignore
     stack: Adw.ViewStack = Gtk.Template.Child()  # type: ignore
+    color_row: Adw.ActionRow = Gtk.Template.Child()  # type: ignore
+    brightness_row: Adw.ActionRow = Gtk.Template.Child()  # type: ignore
+    duration_row: Adw.ActionRow = Gtk.Template.Child()  # type: ignore
+    duration_scale: Gtk.Scale = Gtk.Template.Child()  # type: ignore
     titlebar: Adw.HeaderBar = Gtk.Template.Child()  # type: ignore
     cancel: Gtk.Button = Gtk.Template.Child()  # type: ignore
     apply: Gtk.Button = Gtk.Template.Child()  # type: ignore
@@ -44,37 +50,46 @@ class LedDialog(Adw.Dialog):
             "breathing": RatbagdLed.Mode.BREATHING,
             "off": RatbagdLed.Mode.OFF,
         }
+        self._mode_names = list(self._modes)
 
         self.cancel.connect("clicked", lambda *_: self.response(Gtk.ResponseType.CANCEL))
         self.apply.connect("clicked", lambda *_: self.response(Gtk.ResponseType.APPLY))
 
-        mode = self._led.mode
-        current_name = None
-        first_visible = None
-        for k, v in self._modes.items():
-            child = self.stack.get_child_by_name(k)
-            if v not in self._led.modes:
-                if child is not None:
-                    child.set_visible(False)
-            else:
-                if first_visible is None:
-                    first_visible = k
-                if mode == v:
-                    current_name = k
+        for i, name in enumerate(self._mode_names):
+            toggle = self.mode_group.get_toggle(i)
+            if toggle is not None:
+                toggle.set_property("enabled", self._modes[name] in self._led.modes)
 
-        self.stack.set_visible_child_name(current_name or first_visible or "off")
+        current = None
+        for name, mode in self._modes.items():
+            if self._led.mode == mode:
+                current = name
+                break
+        if current is None:
+            current = next(
+                (n for n in self._mode_names if self._modes[n] in self._led.modes),
+                "off",
+            )
+        self.mode_group.set_active_name(current)
 
         rgba = self._get_led_color_as_rgba()
-        self.solid_colorbutton.set_rgba(rgba)
         self.colorbutton.set_rgba(rgba)
         self.adjustment_brightness.set_value(self._led.brightness)
         self.adjustment_effect_duration.set_value(self._led.effect_duration)
+        self.duration_scale.connect("change-value", self._on_change_value)
 
-        for scale in self._duration_scales():
-            scale.connect("change-value", self._on_change_value)
+        self.mode_group.connect("notify::active-name", self._on_mode_changed)
+        self._update_visible_controls()
 
-    def _duration_scales(self):
-        return [s for s in (self.duration_scale_cycle, self.duration_scale_breath) if s is not None]
+    def _on_mode_changed(self, *_args) -> None:
+        self._update_visible_controls()
+
+    def _update_visible_controls(self) -> None:
+        name = self.mode_group.get_active_name() or "solid"
+        self.stack.set_visible_child_name("off" if name == "off" else "controls")
+        self.duration_row.set_visible(name in ("cycle", "breathing"))
+        self.color_row.set_sensitive(name != "off")
+        self.brightness_row.set_sensitive(name != "off")
 
     def _on_change_value(
         self, scale: Gtk.Scale, scroll: Gtk.ScrollType, value: float
@@ -100,16 +115,12 @@ class LedDialog(Adw.Dialog):
 
     @GObject.Property
     def mode(self) -> RatbagdLed.Mode:
-        visible_child = self.stack.get_visible_child_name()
-        assert visible_child is not None
-        return self._modes[visible_child]
+        name = self.mode_group.get_active_name() or "off"
+        return self._modes[name]
 
     @GObject.Property
     def color(self) -> Tuple[int, int, int]:
-        if self.mode == RatbagdLed.Mode.ON:
-            rgba = self.solid_colorbutton.get_rgba()
-        else:
-            rgba = self.colorbutton.get_rgba()
+        rgba = self.colorbutton.get_rgba()
         return (
             int(round(rgba.red * 255.0)),
             int(round(rgba.green * 255.0)),

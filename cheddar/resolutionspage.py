@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from gettext import gettext as _
 from typing import Optional
 
 from .mousemap import MouseMap
-from .ratbagd import RatbagdButton, RatbagdDevice, RatbagdProfile
+from .ratbagd import RatbagdDevice, RatbagdProfile
 from .resolutionrow import ResolutionRow
 from .util.gobject import clear_listbox, iter_children
 
@@ -19,15 +18,6 @@ class ResolutionsPage(Gtk.Box):
     """The resolution configuration page with mouse SVG map and DPI stages."""
 
     __gtype_name__ = "ResolutionsPage"
-
-    _resolution_labels = [
-        RatbagdButton.ActionSpecial.RESOLUTION_CYCLE_UP,
-        RatbagdButton.ActionSpecial.RESOLUTION_CYCLE_DOWN,
-        RatbagdButton.ActionSpecial.RESOLUTION_UP,
-        RatbagdButton.ActionSpecial.RESOLUTION_DOWN,
-        RatbagdButton.ActionSpecial.RESOLUTION_ALTERNATE,
-        RatbagdButton.ActionSpecial.RESOLUTION_DEFAULT,
-    ]
 
     mousemap_box: Gtk.Box = Gtk.Template.Child()  # type: ignore
     listbox: Gtk.ListBox = Gtk.Template.Child()  # type: ignore
@@ -53,17 +43,6 @@ class ResolutionsPage(Gtk.Box):
 
         mousemap = MouseMap("#Buttons", self._device, spacing=20, border_width=20)
         self.mousemap_box.append(mousemap)
-        for button in self._profile.buttons:
-            if (
-                button.action_type == RatbagdButton.ActionType.SPECIAL
-                and button.special in self._resolution_labels
-            ):
-                label = Gtk.Label(
-                    label=_(RatbagdButton.SPECIAL_DESCRIPTION[button.special]),
-                    wrap=True,
-                    max_width_chars=22,
-                )
-                mousemap.add(label, f"#button{button.index}")
 
         clear_listbox(self.listbox)
         self._last_activated_row = None

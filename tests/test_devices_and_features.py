@@ -1628,6 +1628,41 @@ class TestProfileSwitchDpiRegression(unittest.TestCase):
                 finally:
                     mp.shutdown()
 
+    def test_led_dialog_uses_exclusive_modes_and_shared_controls(self):
+        """All LED modes share color, brightness and duration controls."""
+        self._ensure_gresource_registered()
+        from cheddar.leddialog import LedDialog
+
+        led = MockRatbagdLed(
+            0,
+            mode=RatbagdLed.Mode.BREATHING,
+            color=(10, 20, 30),
+            brightness=140,
+            duration=1500,
+        )
+        dialog = LedDialog(led)
+        try:
+            self.assertEqual(dialog.mode, RatbagdLed.Mode.BREATHING)
+            self.assertEqual(dialog.color, (10, 20, 30))
+            self.assertEqual(dialog.brightness, 140)
+            self.assertEqual(dialog.effect_duration, 1500)
+
+            for name, mode, has_duration, is_off in (
+                ("solid", RatbagdLed.Mode.ON, False, False),
+                ("cycle", RatbagdLed.Mode.CYCLE, True, False),
+                ("breathing", RatbagdLed.Mode.BREATHING, True, False),
+                ("off", RatbagdLed.Mode.OFF, False, True),
+            ):
+                dialog.mode_group.set_active_name(name)
+                self.assertEqual(dialog.mode, mode)
+                self.assertEqual(dialog.duration_row.get_visible(), has_duration)
+                self.assertEqual(
+                    dialog.stack.get_visible_child_name(),
+                    "off" if is_off else "controls",
+                )
+        finally:
+            dialog.close()
+
     def test_button_dialog_places_keystroke_row_first(self):
         """Send keystroke row must be the first item in ButtonDialog's mapping list."""
         self._ensure_gresource_registered()
