@@ -7,6 +7,7 @@ import threading
 from gettext import gettext as _
 from typing import Dict, List, Optional
 
+from . import appearance
 from . import autostart
 from . import autopilot_profiles as ap
 from .autopilot_config import load as cfg_load, save as cfg_save
@@ -236,6 +237,7 @@ class AutoPilotPage(Adw.PreferencesPage):
     add_game_row: Adw.ButtonRow = Gtk.Template.Child()  # type: ignore
     startup_row: Adw.SwitchRow = Gtk.Template.Child()  # type: ignore
     notifications_row: Adw.SwitchRow = Gtk.Template.Child()  # type: ignore
+    glass_row: Adw.SwitchRow = Gtk.Template.Child()  # type: ignore
 
     def __init__(self, device: RatbagdDevice) -> None:
         super().__init__()
@@ -249,6 +251,7 @@ class AutoPilotPage(Adw.PreferencesPage):
         self._toggle = self.enabled_row
         self._startup_toggle = self.startup_row
         self._notifications_toggle = self.notifications_row
+        self._glass_toggle = self.glass_row
 
         self._toggle.set_active(self._config.get("enabled", False))
         self._toggle.connect("notify::active", self._on_toggle_changed)
@@ -258,6 +261,8 @@ class AutoPilotPage(Adw.PreferencesPage):
 
         self._notifications_toggle.set_active(self._config.get("notifications_enabled", True))
         self._notifications_toggle.connect("notify::active", self._on_notifications_toggled)
+        self._glass_toggle.set_active(self._config.get("glass_effect", False))
+        self._glass_toggle.connect("notify::active", self._on_glass_toggled)
 
         self.add_game_row.connect("activated", self._on_add_rule)
 
@@ -508,6 +513,20 @@ class AutoPilotPage(Adw.PreferencesPage):
     def _on_notifications_toggled(self, row: Adw.SwitchRow, _pspec) -> None:
         self._config["notifications_enabled"] = row.get_active()
         cfg_save(self._config)
+
+    def _on_glass_toggled(self, row: Adw.SwitchRow, _pspec) -> None:
+        enabled = bool(row.get_active())
+        self._config["glass_effect"] = enabled
+        cfg_save(self._config)
+        windows = []
+        app = Gio.Application.get_default()
+        if app is not None:
+            windows.extend(app.get_windows())
+        root = self.get_root()
+        if root is not None and root not in windows:
+            windows.append(root)
+        for window in windows:
+            appearance.apply_window_glass(window, enabled)
 
     def _on_toggle_changed(self, row: Adw.SwitchRow, _param) -> None:
         active = row.get_active()

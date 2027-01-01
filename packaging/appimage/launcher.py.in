@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+import gettext
+import locale
+import os
+import sys
+
+APPDIR = os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+)
+sys.path.insert(0, os.path.join(APPDIR, "@SITE_DIR@"))
+
+try:
+    import gi
+
+    gi.require_version("Gio", "2.0")
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Adw", "1")
+    from gi.repository import Gio, Gtk, Adw
+except Exception as exc:
+    print(
+        "Cheddar AppImage needs PyGObject with GTK 4.10+ and libadwaita 1.8+ "
+        f"installed on the system: {exc}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+if (Gtk.get_major_version(), Gtk.get_minor_version()) < (4, 10):
+    print("Cheddar requires GTK 4.10 or newer.", file=sys.stderr)
+    sys.exit(1)
+if (Adw.get_major_version(), Adw.get_minor_version()) < (1, 8):
+    print("Cheddar requires libadwaita 1.8 or newer.", file=sys.stderr)
+    sys.exit(1)
+
+try:
+    import cairo  # noqa: F401
+    import lxml  # noqa: F401
+    import evdev  # noqa: F401
+except Exception as exc:
+    print(
+        "Cheddar AppImage needs system Python packages python3-cairo, "
+        f"python3-lxml and python3-evdev: {exc}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+localedir = os.path.join(APPDIR, "usr/share/locale")
+locale.bindtextdomain("cheddar", localedir)
+locale.textdomain("cheddar")
+gettext.bindtextdomain("cheddar", localedir)
+gettext.textdomain("cheddar")
+
+resource = Gio.resource_load(
+    os.path.join(APPDIR, "usr/share/cheddar/cheddar.gresource")
+)
+Gio.Resource._register(resource)
+
+from cheddar.application import Application  # noqa: E402
+
+sys.exit(Application(2).run(sys.argv))

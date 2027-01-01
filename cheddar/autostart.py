@@ -82,8 +82,14 @@ def set_autostart_enabled(enabled: bool) -> bool:
         return False
 
     import shutil
+    appimage = os.environ.get("APPIMAGE")
     cheddar_bin = shutil.which("cheddar") or os.path.expanduser("~/.local/bin/cheddar")
-    exec_cmd = "flatpak run io.github.rilorca.Cheddar --background" if is_flatpak() else f"{cheddar_bin} --background"
+    if appimage:
+        exec_cmd = f'"{appimage}" --background'
+    elif is_flatpak():
+        exec_cmd = "flatpak run io.github.rilorca.Cheddar --background"
+    else:
+        exec_cmd = f"{cheddar_bin} --background"
 
     desktop_entry = (
         "[Desktop Entry]\n"

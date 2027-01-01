@@ -37,6 +37,7 @@ _DEFAULTS: Dict[str, Any] = {
     "enabled": False,
     "default_profile": 0,
     "rules": {},  # { "executable": profile_index }
+    "glass_effect": False,
 }
 
 

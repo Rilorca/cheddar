@@ -14,7 +14,7 @@ import gi
 gi.require_version("Gio", "2.0")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio  # noqa: E402
+from gi.repository import Adw, Gio, Gtk  # noqa: E402
 
 Adw.init()
 
@@ -931,6 +931,32 @@ class TestOnboardBackupAndPrimaryGuard(unittest.TestCase):
         self.assertTrue(
             ap.onboard_backup_path(dev, 2).endswith("g600-onboard-profile-2.json")
         )
+
+
+class TestAppearance(unittest.TestCase):
+    def test_glass_class_and_blur_css(self):
+        from cheddar import appearance
+
+        self.assertEqual(
+            appearance.supports_backdrop_blur(),
+            (Gtk.get_major_version(), Gtk.get_minor_version()) >= (4, 24),
+        )
+        css = appearance._css_text()
+        self.assertIn("window.cheddar-glass", css)
+        self.assertEqual("backdrop-filter" in css, appearance.supports_backdrop_blur())
+        window = Gtk.Window()
+        try:
+            appearance.apply_window_glass(window, True)
+            self.assertIn(appearance.GLASS_CLASS, window.get_css_classes())
+            appearance.apply_window_glass(window, False)
+            self.assertNotIn(appearance.GLASS_CLASS, window.get_css_classes())
+        finally:
+            window.destroy()
+
+    def test_glass_config_default_off(self):
+        from cheddar import autopilot_config
+
+        self.assertFalse(autopilot_config._DEFAULTS.get("glass_effect", True))
 
 
 class TestFlatpakPackaging(unittest.TestCase):

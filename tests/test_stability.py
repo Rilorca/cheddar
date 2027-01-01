@@ -131,6 +131,28 @@ class TestAutostart(unittest.TestCase):
                 self.assertFalse(autostart.is_autostart_enabled())
                 self.assertFalse(os.path.isfile(test_autostart_file))
 
+    def test_appimage_autostart_uses_appimage_path(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            test_file = os.path.join(tmpdir, "io.github.rilorca.Cheddar.desktop")
+            legacy_file = os.path.join(tmpdir, "cheddar.desktop")
+            with patch("cheddar.autostart._get_autostart_dir", return_value=tmpdir), \
+                 patch("cheddar.autostart._get_autostart_path", return_value=test_file), \
+                 patch("cheddar.autostart._get_legacy_path", return_value=legacy_file), \
+                 patch("cheddar.autostart.is_flatpak", return_value=False), \
+                 patch("cheddar.autopilot_service.enable_daemon_service"), \
+                 patch("cheddar.autopilot_service.ensure_daemon_service_running"), \
+                 patch("cheddar.autopilot_service.is_daemon_service_enabled", return_value=False), \
+                 patch.dict(os.environ, {"APPIMAGE": "/home/user/My Apps/Cheddar.AppImage"}):
+                self.assertTrue(autostart.set_autostart_enabled(True))
+                with open(test_file, "r", encoding="utf-8") as f:
+                    content = f.read()
+                self.assertIn(
+                    'Exec="/home/user/My Apps/Cheddar.AppImage" --background',
+                    content,
+                )
+
     def test_flatpak_autostart_uses_host_config_dir(self):
         """Flatpak's XDG_CONFIG_HOME is app-private; autostart must target host."""
         with patch("cheddar.autostart.is_flatpak", return_value=True), patch.dict(

@@ -3,6 +3,8 @@
 from gettext import gettext as _
 from typing import Callable, List, Optional
 
+from . import appearance
+from . import autopilot_config as autopilot_cfg
 from .errorperspective import ErrorPerspective
 from .mouseperspective import MousePerspective
 from .welcomeperspective import WelcomePerspective
@@ -45,6 +47,9 @@ class Window(Adw.ApplicationWindow):
         self._force_close: bool = False
         self._cleanup_done: bool = False
 
+        appearance.apply_window_glass(
+            self, bool(autopilot_cfg.load().get("glass_effect", False))
+        )
         self._add_perspective(ErrorPerspective(), None)
         self.back_button.connect("clicked", self._on_back_clicked)
         self.connect("close-request", self._on_close_request)

@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "Cheddar AppImage requires python3 with PyGObject, GTK 4.10+ and libadwaita 1.8+." >&2
+  exit 1
+fi
+export PYTHONDONTWRITEBYTECODE=1
+exec python3 "$HERE/usr/bin/cheddar-appimage" "$@"

@@ -60,6 +60,7 @@ On Windows, Logitech G HUB automatically detects when you launch a game and reco
 - **Profile Locks:** Lock DPI, LEDs, buttons or report rate on software profiles so game profiles can share a base setup and only override what matters.
 - **Profile Portability:** Duplicate, export and import profiles as JSON, or import existing profiles from a Logitech G HUB `settings.db`.
 - **Safe Onboard Writes:** Automatically backs up the scratch-slot profile before overwriting it, can restore it from backup, and refuses profiles that would leave the mouse without a primary click.
+- **Optional Frosted Glass Appearance:** Toggle a translucent window style with background blur on compositors that support it (GTK 4.24+ and `ext-background-effect-v1`, e.g. KDE Plasma 6.8+).
 - **System Tray (StatusNotifierItem):** Clean, native system tray with:
   - `Abrir Cheddar` (opens the configuration GUI)
   - `Cerrar Cheddar` (closes the app and daemon)
@@ -108,6 +109,28 @@ For any Linux distribution with Flatpak enabled, you can install the standalone 
    ```sh
    flatpak run io.github.rilorca.Cheddar
    ```
+
+### Method 1b: GitHub Release Packages (.deb / AppImage) 📦
+
+Every tagged release also publishes Linux packages built by GitHub Actions:
+
+- **Debian/Ubuntu `.deb`** (`cheddar_<version>_amd64.deb`):
+  ```sh
+  sudo apt install ./cheddar_<version>_amd64.deb
+  ```
+  Includes the GTK 4 GUI, resources, desktop entry, and the Rust
+  `cheddar-autopilot` daemon/service file. It requires GTK 4.10+ and
+  libadwaita 1.8+, `ratbagd`, PyGObject, `python3-lxml`, `python3-evdev`, and
+  `python3-cairo`.
+- **AppImage** (`Cheddar-<version>-x86_64.AppImage`):
+  ```sh
+  chmod +x Cheddar-<version>-x86_64.AppImage
+  ./Cheddar-<version>-x86_64.AppImage
+  ```
+  The AppImage bundles Cheddar and its UI resources, and uses the system
+  Python/GTK runtime plus the host `ratbagd` service. It needs `python3-gi`,
+  GTK 4.10+, libadwaita 1.8+, `python3-lxml`, `python3-evdev`,
+  `python3-cairo`, `gir1.2-rsvg-2.0` and `ratbagd` installed on the host.
 
 ---
 

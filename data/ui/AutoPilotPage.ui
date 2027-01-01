@@ -45,6 +45,13 @@
             <property name="title" translatable="yes">Switch notifications</property>
           </object>
         </child>
+        <child>
+          <object class="AdwSwitchRow" id="glass_row">
+            <property name="active">false</property>
+            <property name="subtitle" translatable="yes">Semi-transparent window with blurred background (requires compositor blur support)</property>
+            <property name="title" translatable="yes">Transparent glass background</property>
+          </object>
+        </child>
       </object>
     </child>
   </template>
