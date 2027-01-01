@@ -211,9 +211,9 @@ msgstr "Eliminar"
 msgid "Resolutions"
 msgstr "Resoluciones"
 
-#: cheddar/mouseperspective.py:322
-msgid "Buttons"
-msgstr "Botones"
+#: cheddar/mouseperspective.py:317
+msgid "Controls"
+msgstr "Controles"
 
 #: cheddar/mouseperspective.py:326
 msgid "LEDs"

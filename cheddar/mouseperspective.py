@@ -314,7 +314,7 @@ class MousePerspective(Gtk.Box):
 
         if profile.buttons or profile.resolutions:
             self._config_stack.add_titled_with_icon(
-                ButtonsPage(self._device, profile), "buttons", _("Buttons"), "input-gaming-symbolic"
+                ButtonsPage(self._device, profile), "buttons", _("Controls"), "input-gaming-symbolic"
             )
         if profile.leds:
             self._config_stack.add_titled_with_icon(
