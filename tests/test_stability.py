@@ -326,6 +326,156 @@ class TestFaugusIntegration(unittest.TestCase):
         self.assertEqual(len(win._ratbag_handlers), 0)
 
 
+class TestSeparateLauncherInstalls(unittest.TestCase):
+    """Steam and Faugus/Battle.net can both ship Overwatch.exe."""
+
+    def test_installed_games_keeps_same_exe_from_different_launchers(self):
+        from cheddar.autopilot_games import Game, installed_games
+
+        steam = Game(
+            "Overwatch®",
+            "overwatch.exe",
+            "Steam",
+            "/tmp/steam.png",
+            identity="steam:2357570:overwatch.exe",
+        )
+        faugus = Game(
+            "Overwatch",
+            "overwatch.exe",
+            "Faugus",
+            "/tmp/faugus.png",
+            identity="wineprefix:/home/rodrigo/Faugus/battlenet:overwatch.exe",
+        )
+        with patch("cheddar.autopilot_games._scan_steam", return_value=[steam]), \
+             patch("cheddar.autopilot_games._scan_lutris", return_value=[]), \
+             patch("cheddar.autopilot_games._scan_heroic", return_value=[]), \
+             patch("cheddar.autopilot_games._scan_faugus", return_value=[faugus]):
+            games = installed_games()
+
+        self.assertEqual(len(games), 2)
+        by_source = {g.source: g for g in games}
+        self.assertEqual(by_source["Steam"].exe, "overwatch.exe")
+        self.assertEqual(by_source["Faugus"].exe, "overwatch.exe")
+        self.assertEqual(
+            by_source["Steam"].rule_key,
+            "steam:2357570:overwatch.exe",
+        )
+        self.assertEqual(
+            by_source["Faugus"].rule_key,
+            "wineprefix:/home/rodrigo/faugus/battlenet:overwatch.exe",
+        )
+        self.assertNotEqual(
+            by_source["Steam"].rule_key,
+            by_source["Faugus"].rule_key,
+        )
+
+    def test_installed_games_unique_exe_keeps_legacy_rule_key(self):
+        from cheddar.autopilot_games import Game, installed_games
+
+        game = Game("Disco Elysium", "disco.exe", "Steam", "/tmp/disco.png")
+        with patch("cheddar.autopilot_games._scan_steam", return_value=[game]), \
+             patch("cheddar.autopilot_games._scan_lutris", return_value=[]), \
+             patch("cheddar.autopilot_games._scan_heroic", return_value=[]), \
+             patch("cheddar.autopilot_games._scan_faugus", return_value=[]):
+            games = installed_games()
+
+        self.assertEqual(len(games), 1)
+        self.assertEqual(games[0].rule_key, "disco.exe")
+
+    def test_watcher_matches_steam_and_faugus_rules_separately(self):
+        from cheddar.autopilot_watcher import (
+            AutoPilotWatcher,
+            _add_name,
+            _add_process_identity,
+        )
+
+        steam_key = "steam:2357570:overwatch.exe"
+        faugus_key = (
+            "wineprefix:/home/rodrigo/faugus/battlenet:overwatch.exe"
+        )
+        steam_names = set()
+        _add_name(steam_names, "Overwatch.exe")
+        _add_process_identity(
+            steam_names,
+            r"Z:\home\rodrigo\.local\share\Steam\steamapps\common\Overwatch\Overwatch.exe",
+            {"SteamAppId": "2357570"},
+        )
+        faugus_names = set()
+        _add_name(faugus_names, "Overwatch.exe")
+        _add_process_identity(
+            faugus_names,
+            r"C:\Program Files (x86)\Overwatch\_retail_\Overwatch.exe",
+            {"WINEPREFIX": "/home/rodrigo/Faugus/battlenet"},
+        )
+
+        switches = []
+        watcher = AutoPilotWatcher(
+            rules={steam_key: 1, faugus_key: 2},
+            on_switch=lambda target, exe: switches.append((target, exe)),
+            default_profile=0,
+        )
+        procs = {100: steam_names, 200: faugus_names}
+
+        with patch("cheddar.autopilot_watcher._scan_processes", return_value=procs), \
+             patch("cheddar.autopilot_watcher._focused_pid", return_value=100):
+            watcher._tick()
+        self.assertEqual(switches[-1], (1, steam_key))
+
+        with patch("cheddar.autopilot_watcher._scan_processes", return_value=procs), \
+             patch("cheddar.autopilot_watcher._focused_pid", return_value=200):
+            watcher._tick()
+        self.assertEqual(switches[-1], (2, faugus_key))
+
+    def test_rule_dialog_saves_distinct_rule_keys_for_duplicate_games(self):
+        from types import SimpleNamespace
+        from cheddar.autopilot_games import Game
+        from cheddar.autopilotpage import RuleDialog
+
+        steam = Game(
+            "Overwatch®",
+            "overwatch.exe",
+            "Steam",
+            identity="steam:2357570:overwatch.exe",
+        )
+        faugus = Game(
+            "Overwatch",
+            "overwatch.exe",
+            "Faugus",
+            identity="wineprefix:/home/rodrigo/Faugus/battlenet:overwatch.exe",
+        )
+        profile = SimpleNamespace(index=0, name="Profile 1")
+        with patch("cheddar.autopilotpage.installed_games", return_value=[steam, faugus]), \
+             patch("cheddar.autopilotpage.ap.load_store", return_value={}):
+            dlg = RuleDialog([profile], title="Add game")
+            try:
+                dlg.game_dropdown.set_selected(1)
+                self.assertEqual(dlg.exe_entry.get_text(), "overwatch.exe")
+                self.assertEqual(dlg.exe, "steam:2357570:overwatch.exe")
+
+                dlg.game_dropdown.set_selected(2)
+                self.assertEqual(dlg.exe_entry.get_text(), "overwatch.exe")
+                self.assertEqual(
+                    dlg.exe,
+                    "wineprefix:/home/rodrigo/faugus/battlenet:overwatch.exe",
+                )
+            finally:
+                dlg.force_close()
+
+        with patch("cheddar.autopilotpage.installed_games", return_value=[steam, faugus]), \
+             patch("cheddar.autopilotpage.ap.load_store", return_value={}):
+            dlg = RuleDialog(
+                [profile],
+                exe="steam:2357570:overwatch.exe",
+                title="Edit game rule",
+            )
+            try:
+                self.assertEqual(dlg.game_dropdown.get_selected(), 1)
+                self.assertEqual(dlg.exe_entry.get_text(), "overwatch.exe")
+                self.assertEqual(dlg.exe, "steam:2357570:overwatch.exe")
+            finally:
+                dlg.force_close()
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -14,6 +14,8 @@ from typing import Callable, Dict, Optional, Set, Union
 # A rule target: onboard profile index (int) or software profile ("sw:<name>")
 RuleTarget = Union[int, str]
 
+from .autopilot_games import normalize_wine_prefix
+
 logger = logging.getLogger(__name__)
 
 POLL_INTERVAL = 2.0  # seconds
@@ -55,6 +57,60 @@ def _basename_any_os(path: str) -> str:
     return path.replace("\\", "/").rsplit("/", 1)[-1]
 
 
+def _add_process_identity(names: Set[str], argv0: str, env: Dict[str, str]) -> None:
+    """Add launcher-specific process tokens for duplicate executable names.
+
+    Steam games get ``steam:<appid>:<exe>``. Wine/Proton prefix games (Faugus,
+    Lutris, etc.) get ``wineprefix:<prefix>:<exe>`` so two installs of e.g.
+    Overwatch.exe can be distinguished.
+    """
+    exe_name = _basename_any_os(argv0).lower() if argv0 else ""
+    if not exe_name:
+        return
+
+    for key in ("SteamAppId", "SteamGameId"):
+        appid = (env.get(key) or "").strip()
+        if appid.isdigit():
+            names.add(f"steam:{appid}:{exe_name}")
+
+    prefixes: Set[str] = set()
+    for key in ("WINEPREFIX", "STEAM_COMPAT_DATA_PATH"):
+        raw = (env.get(key) or "").strip()
+        if not raw:
+            continue
+        normalized = normalize_wine_prefix(raw)
+        if normalized:
+            prefixes.add(normalized)
+            if normalized.endswith("/pfx") and len(normalized) > 4:
+                prefixes.add(normalized[:-4])
+        match = re.search(r"(?:^|/)compatdata/(\d+)(?:/|$)", raw.replace("\\", "/"))
+        if match:
+            names.add(f"steam:{match.group(1)}:{exe_name}")
+
+    for prefix in prefixes:
+        token = f"wineprefix:{prefix}:{exe_name}"
+        names.add(token)
+        names.add(token.replace(" ", ""))
+
+
+def _read_process_identity_env(pid: int) -> Dict[str, str]:
+    wanted = ("SteamAppId", "SteamGameId", "WINEPREFIX", "STEAM_COMPAT_DATA_PATH")
+    env: Dict[str, str] = {}
+    try:
+        with open(f"/proc/{pid}/environ", "rb") as f:
+            raw = f.read(8192)
+    except OSError:
+        return env
+    for item in raw.split(b"\0"):
+        if b"=" not in item:
+            continue
+        key, value = item.split(b"=", 1)
+        key_str = key.decode("utf-8", "replace")
+        if key_str in wanted:
+            env[key_str] = value.decode("utf-8", "replace")
+    return env
+
+
 def is_flatpak() -> bool:
     return os.path.exists("/.flatpak-info")
 
@@ -90,22 +146,44 @@ def _scan_processes() -> Dict[int, Set[str]]:
             "            argv0 = f.read(4096).split(b'\\0', 1)[0].decode('utf-8', 'replace')\n"
             "    except OSError:\n"
             "        argv0 = ''\n"
+            "    env = {}\n"
+            "    try:\n"
+            "        with open(f'/proc/{entry.name}/environ', 'rb') as f:\n"
+            "            raw = f.read(8192)\n"
+            "        for item in raw.split(b'\\0'):\n"
+            "            if b'=' not in item: continue\n"
+            "            k, v = item.split(b'=', 1)\n"
+            "            k = k.decode('utf-8', 'replace')\n"
+            "            if k in ('SteamAppId', 'SteamGameId', 'WINEPREFIX', 'STEAM_COMPAT_DATA_PATH'):\n"
+            "                env[k] = v.decode('utf-8', 'replace')\n"
+            "    except OSError:\n"
+            "        pass\n"
             "    if exe or argv0:\n"
-            "        sys.stdout.write(f'{entry.name}\\t{os.path.basename(exe)}\\t{argv0}\\n')\n"
+            "        sys.stdout.write(f'{entry.name}\\t{os.path.basename(exe)}\\t{argv0}\\t{env.get(\"SteamAppId\", \"\")}\\t{env.get(\"SteamGameId\", \"\")}\\t{env.get(\"WINEPREFIX\", \"\")}\\t{env.get(\"STEAM_COMPAT_DATA_PATH\", \"\")}\\n')\n"
         ]
         try:
             res = subprocess.run(cmd, capture_output=True, text=True, timeout=2)
             for line in res.stdout.splitlines():
-                parts = line.split("\t", 2)
+                parts = line.split("\t")
                 if len(parts) >= 2 and parts[0].isdigit():
                     pid = int(parts[0])
                     exe_name = parts[1]
                     argv0 = parts[2] if len(parts) > 2 else ""
+                    env = {}
+                    for index, key in (
+                        (3, "SteamAppId"),
+                        (4, "SteamGameId"),
+                        (5, "WINEPREFIX"),
+                        (6, "STEAM_COMPAT_DATA_PATH"),
+                    ):
+                        if len(parts) > index and parts[index]:
+                            env[key] = parts[index]
                     names: Set[str] = set()
                     if exe_name:
                         _add_name(names, exe_name)
                     if argv0:
                         _add_name(names, _basename_any_os(argv0))
+                    _add_process_identity(names, argv0, env)
                     if names:
                         procs[pid] = names
             return procs
@@ -118,6 +196,7 @@ def _scan_processes() -> Dict[int, Set[str]]:
             if not entry.name.isdigit():
                 continue
             names: Set[str] = set()
+            argv0 = ""
             try:
                 exe_path = os.readlink(f"/proc/{entry.name}/exe")
                 _add_name(names, os.path.basename(exe_path))
@@ -125,11 +204,16 @@ def _scan_processes() -> Dict[int, Set[str]]:
                 pass
             try:
                 with open(f"/proc/{entry.name}/cmdline", "rb") as f:
-                    argv0 = f.read(4096).split(b"\0", 1)[0]
-                if argv0:
-                    _add_name(names, _basename_any_os(argv0.decode("utf-8", "replace")))
+                    argv0_bytes = f.read(4096).split(b"\0", 1)[0]
+                if argv0_bytes:
+                    argv0 = argv0_bytes.decode("utf-8", "replace")
+                    _add_name(names, _basename_any_os(argv0))
             except OSError:
                 pass
+            if any(name.endswith(".exe") for name in names):
+                _add_process_identity(
+                    names, argv0, _read_process_identity_env(int(entry.name))
+                )
             if names:
                 procs[int(entry.name)] = names
     except Exception as e:

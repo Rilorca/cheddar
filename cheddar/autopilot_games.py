@@ -59,6 +59,17 @@ class Game(NamedTuple):
     exe: str  # process basename for the rule ("overwatch.exe")
     source: str  # launcher it came from ("Steam")
     icon: Optional[str] = None  # path to a small icon image, if one was found
+    identity: Optional[str] = None  # launcher-specific process identity token
+    rule_key: Optional[str] = None  # unique key stored under autopilot.json rules
+
+
+def normalize_wine_prefix(path: str) -> str:
+    """Canonical lowercase wine prefix path used in process identity tokens."""
+    try:
+        resolved = os.path.realpath(path)
+    except OSError:
+        resolved = path
+    return resolved.rstrip("/").lower()
 
 
 def _steam_icon(steam_root: str, appid: str) -> Optional[str]:
@@ -236,8 +247,15 @@ def _scan_steam() -> List[Game]:
                 exe = _find_game_exe(install_dir, [dir_m.group(1), name])
                 if exe:
                     appid = mf[len("appmanifest_") : -len(".acf")]
+                    exe_lower = exe.lower()
                     games.append(
-                        Game(name, exe.lower(), "Steam", _steam_icon(root, appid))
+                        Game(
+                            name,
+                            exe_lower,
+                            "Steam",
+                            _steam_icon(root, appid),
+                            identity=f"steam:{appid}:{exe_lower}",
+                        )
                     )
     return games
 
@@ -361,7 +379,7 @@ def _find_proton_shortcut_icon(prefix: str, icon_name: Optional[str]) -> Optiona
 
 def _scan_faugus() -> List[Game]:
     games: List[Game] = []
-    seen_exes = set()
+    seen_entries = set()
     seen_prefixes = set()
 
     for root_path in _FAUGUS_ROOTS:
@@ -429,10 +447,27 @@ def _scan_faugus() -> List[Game]:
                             )
                             if exe:
                                 exe_lower = exe.lower()
-                                games.append(
-                                    Game(game_name, exe_lower, "Faugus", shortcut_icon)
+                                entry_key = (
+                                    normalize_wine_prefix(prefix) if prefix else "",
+                                    exe_lower,
                                 )
-                                seen_exes.add(exe_lower)
+                                if entry_key in seen_entries:
+                                    continue
+                                seen_entries.add(entry_key)
+                                identity = (
+                                    f"wineprefix:{entry_key[0]}:{exe_lower}"
+                                    if prefix
+                                    else None
+                                )
+                                games.append(
+                                    Game(
+                                        game_name,
+                                        exe_lower,
+                                        "Faugus",
+                                        shortcut_icon,
+                                        identity=identity,
+                                    )
+                                )
 
                 # B. Inspect Program Files directories in case shortcuts weren't generated
                 for pf_name in ("Program Files (x86)", "Program Files"):
@@ -453,17 +488,45 @@ def _scan_faugus() -> List[Game]:
                         ):
                             continue
                         exe = _find_game_exe(game_dir, [sd])
-                        if exe and exe.lower() not in seen_exes:
-                            exe_lower = exe.lower()
-                            games.append(Game(sd, exe_lower, "Faugus", None))
-                            seen_exes.add(exe_lower)
+                        exe_lower = exe.lower() if exe else ""
+                        entry_key = (
+                            normalize_wine_prefix(prefix) if prefix else "",
+                            exe_lower,
+                        )
+                        if exe and entry_key not in seen_entries:
+                            identity = (
+                                f"wineprefix:{entry_key[0]}:{exe_lower}"
+                                if prefix
+                                else None
+                            )
+                            games.append(
+                                Game(
+                                    sd,
+                                    exe_lower,
+                                    "Faugus",
+                                    None,
+                                    identity=identity,
+                                )
+                            )
+                            seen_entries.add(entry_key)
 
             # 2. Add the configured Faugus entry itself (e.g. standalone game or launcher)
             if title and path:
                 base_exe = os.path.basename(path).lower()
-                if base_exe and base_exe not in seen_exes:
-                    games.append(Game(title, base_exe, "Faugus", icon))
-                    seen_exes.add(base_exe)
+                entry_key = (
+                    normalize_wine_prefix(prefix) if prefix else "",
+                    base_exe,
+                )
+                if base_exe and entry_key not in seen_entries:
+                    identity = (
+                        f"wineprefix:{entry_key[0]}:{base_exe}"
+                        if prefix
+                        else None
+                    )
+                    games.append(
+                        Game(title, base_exe, "Faugus", icon, identity=identity)
+                    )
+                    seen_entries.add(entry_key)
 
     return games
 
@@ -472,15 +535,47 @@ def _scan_faugus() -> List[Game]:
 
 
 def installed_games() -> List[Game]:
-    """All detected installed games, deduplicated by exe, sorted by name."""
+    """All detected installed games, sorted by name.
+
+    Games normally use their executable basename as rule key. When several
+    detected launchers expose the same executable (Steam and Battle.net/Faugus
+    both ship Overwatch.exe), each gets its launcher-specific identity token as
+    rule key so they can be mapped to different profiles independently.
+    """
     games: List[Game] = []
     for scanner in (_scan_steam, _scan_lutris, _scan_heroic, _scan_faugus):
         try:
             games.extend(scanner())
         except Exception as e:
             logger.warning("game scanner %s failed: %s", scanner.__name__, e)
-    dedup: Dict[str, Game] = {}
+
+    groups: Dict[str, List[Game]] = {}
     for g in games:
-        dedup.setdefault(g.exe, g)
-    return sorted(dedup.values(), key=lambda g: g.name.lower())
+        groups.setdefault(g.exe.lower(), []).append(g)
+
+    result: List[Game] = []
+    used_keys = set()
+    for exe, group in groups.items():
+        if len(group) == 1:
+            result.append(group[0]._replace(rule_key=exe))
+            used_keys.add(exe)
+            continue
+
+        seen = set()
+        for g in sorted(group, key=lambda item: (item.name.lower(), item.source.lower(), item.identity or "")):
+            identity = (g.identity or f"{g.source.lower()}:{exe}").lower()
+            marker = (identity, g.source.lower(), g.name.lower())
+            if marker in seen:
+                continue
+            seen.add(marker)
+            key = identity
+            if key in used_keys:
+                suffix = 2
+                while f"{key}#{suffix}" in used_keys:
+                    suffix += 1
+                key = f"{key}#{suffix}"
+            used_keys.add(key)
+            result.append(g._replace(rule_key=key))
+
+    return sorted(result, key=lambda g: (g.name.lower(), g.source.lower()))
 

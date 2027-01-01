@@ -30,6 +30,12 @@ struct WatcherState {
     low_battery_notified: HashSet<String>,
 }
 
+fn display_exe_label(key: &str) -> &str {
+    key.rsplit_once(':')
+        .map(|(_, tail)| if tail.is_empty() { key } else { tail })
+        .unwrap_or(key)
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
@@ -375,6 +381,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         };
 
         if need_switch {
+            let exe_display = display_exe_label(&exe_label);
             info!("AutoPilot switch: '{}' -> target {}", exe_label, final_target);
 
             if let Some(th) = &tray_handle {
@@ -383,7 +390,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     RuleTarget::Software(name) => name.strip_prefix("sw:").unwrap_or(name).to_string(),
                 };
                 let exe_str = if exe_label != "__default__" {
-                    Some(exe_label.clone())
+                    Some(exe_display.to_string())
                 } else {
                     None
                 };
@@ -422,11 +429,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                                     let summary = if exe_label == "__default__" {
                                         "Perfil Predeterminado".to_string()
                                     } else {
-                                        exe_label.clone()
+                                        exe_display.to_string()
                                     };
 
                                     let icon = if exe_label != "__default__" {
-                                        notify::resolve_game_icon(&exe_label)
+                                        notify::resolve_game_icon(exe_display)
                                     } else {
                                         None
                                     };

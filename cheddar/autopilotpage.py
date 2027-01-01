@@ -52,6 +52,10 @@ def _profile_label(profile) -> str:
     return profile.name or f"Profile {profile.index}"
 
 
+def _game_rule_key(game) -> str:
+    return (game.rule_key or game.identity or game.exe).lower()
+
+
 # ─── Game rule row (template in GameRuleRow.ui) ──────────────────────────────
 
 
@@ -101,6 +105,7 @@ class RuleDialog(Adw.Dialog):
         self._saved = False
         self._default_profile = default_profile
         self._profile_ids: List[str] = []
+        self._selected_game = None
         if title:
             self.set_title(title)
 
@@ -112,17 +117,32 @@ class RuleDialog(Adw.Dialog):
 
         # Installed games picker
         self._games = installed_games()
+        initial_key = exe.strip().lower()
+        if initial_key:
+            self._selected_game = next(
+                (
+                    game
+                    for game in self._games
+                    if _game_rule_key(game) == initial_key
+                ),
+                None,
+            )
         if self._games:
             labels = [_("Choose a game…")] + [f"{g.name}  ({g.source})" for g in self._games]
             self.game_dropdown.set_model(Gtk.StringList.new(labels))
-            self.game_dropdown.set_selected(0)
+            selected = 0
+            if self._selected_game is not None:
+                selected = self._games.index(self._selected_game) + 1
+            self.game_dropdown.set_selected(selected)
         else:
             self.game_dropdown.set_model(Gtk.StringList.new([_("No games detected")]))
             self.game_dropdown.set_selected(0)
             self.game_dropdown.set_sensitive(False)
         self.game_dropdown.connect("notify::selected", self._on_game_selected)
 
-        self.exe_entry.set_text(exe)
+        self.exe_entry.set_text(
+            self._selected_game.exe if self._selected_game is not None else exe
+        )
 
         # Target profiles (onboard slots + named software profiles)
         labels = []
@@ -144,7 +164,11 @@ class RuleDialog(Adw.Dialog):
     def _on_game_selected(self, dropdown: Gtk.DropDown, _pspec) -> None:
         sel = dropdown.get_selected()
         if sel > 0 and 0 <= sel - 1 < len(self._games):
-            self.exe_entry.set_text(self._games[sel - 1].exe)
+            game = self._games[sel - 1]
+            self._selected_game = game
+            self.exe_entry.set_text(game.exe)
+        elif sel == 0:
+            self._selected_game = None
 
     def _on_save_clicked(self, *_args) -> None:
         if not self.exe:
@@ -180,7 +204,13 @@ class RuleDialog(Adw.Dialog):
 
     @property
     def exe(self) -> str:
-        return self.exe_entry.get_text().strip().lower()
+        text = self.exe_entry.get_text().strip().lower()
+        if (
+            self._selected_game is not None
+            and text == self._selected_game.exe.lower()
+        ):
+            return _game_rule_key(self._selected_game)
+        return text
 
     @property
     def target(self) -> RuleTarget:
@@ -231,8 +261,10 @@ class AutoPilotPage(Adw.PreferencesPage):
 
         self.add_game_row.connect("activated", self._on_add_rule)
 
+        self._game_by_key: Dict[str, object] = {}
         self._game_by_exe: Dict[str, object] = {}
         for game in installed_games():
+            self._game_by_key[_game_rule_key(game)] = game
             self._game_by_exe.setdefault(game.exe, game)
             self._game_by_exe.setdefault(game.exe.removesuffix(".exe"), game)
             self._game_by_exe.setdefault(game.exe.lower(), game)
@@ -580,7 +612,8 @@ class AutoPilotPage(Adw.PreferencesPage):
         row = GameRuleRow()
 
         game = (
-            self._game_by_exe.get(exe)
+            self._game_by_key.get(exe.lower())
+            or self._game_by_exe.get(exe)
             or self._game_by_exe.get(exe.lower())
             or self._game_by_exe.get(exe.lower().replace(" ", ""))
         )
